@@ -386,3 +386,22 @@ def test_export_writes_report_and_prints() -> None:
     assert any("pop-ups" in m for m in res["blocked"])
     assert res["error"]["closed"] == 1
     assert any("could not be created" in m for m in res["error"]["msgs"])
+
+
+def test_in_progress_strip_runs_the_scan_sweep() -> None:
+    assert 'readingStrip("idle","in progress","scanning")' in INDEX_HTML
+    assert ".strip.scanning .sg-bar{" in INDEX_HTML
+    assert "@keyframes scan{" in INDEX_HTML
+
+
+def test_critical_result_is_marked_more_strongly() -> None:
+    assert ".report:has(.sg.crit.on){border-top:3px solid var(--red)}" in INDEX_HTML
+    assert "border-left:4px solid var(--red)" in INDEX_HTML
+    assert ".chip.critical{color:var(--on-red);background:var(--red)}" in INDEX_HTML
+    # --on-red is defined for both the light and the dark palette
+    assert INDEX_HTML.count("--on-red:") == 2
+
+
+def test_reduced_motion_stops_every_animation() -> None:
+    block = INDEX_HTML.split("@media (prefers-reduced-motion:reduce){", 1)[1]
+    assert "animation:none!important" in block.split("}", 1)[0] + "}"

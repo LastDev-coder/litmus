@@ -49,7 +49,7 @@ INDEX_HTML = """<!doctype html>
   --blue:#3B4CC0; --blue-hover:#3141A8; --blue-ink:#3B4CC0; --blue-soft:#EEF0FB; --blue-line:#CDD3F2; --on-blue:#FFFFFF;
   --pale-ok:#E2E6F9; --pale-ok-line:#BCC5EE; --pale-warn:#F7E9CF; --pale-warn-line:#E2C893;
   --pale-crit:#F7DFE1; --pale-crit-line:#E7B6BC;
-  --red:#C8323F; --red-ink:#A12631; --red-soft:#FBEDEE; --red-line:#EEC5C9;
+  --red:#C8323F; --on-red:#FFFFFF; --red-ink:#A12631; --red-soft:#FBEDEE; --red-line:#EEC5C9;
   --amber:#B97A12; --amber-ink:#8A5A08; --amber-soft:#FBF3E4; --amber-line:#EBD5AE;
   --shadow:0 1px 2px rgba(22,33,62,.05),0 12px 32px -20px rgba(22,33,62,.28);
   --display:"Avenir Next","Avenir","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
@@ -63,7 +63,7 @@ INDEX_HTML = """<!doctype html>
   --blue:#8D9BF5; --blue-hover:#A7B2F8; --blue-ink:#A9B4F8; --blue-soft:#1D2752; --blue-line:#34407A; --on-blue:#0E1629;
   --pale-ok:#1E2850; --pale-ok-line:#3A4785; --pale-warn:#2B2619; --pale-warn-line:#5E4C26;
   --pale-crit:#2E1B29; --pale-crit-line:#61303F;
-  --red:#F27C87; --red-ink:#F59AA3; --red-soft:#2C1A2A; --red-line:#5B2A3A;
+  --red:#F27C87; --on-red:#1A0E14; --red-ink:#F59AA3; --red-soft:#2C1A2A; --red-line:#5B2A3A;
   --amber:#E3A94B; --amber-ink:#EDBE6E; --amber-soft:#29241B; --amber-line:#5A4825;
   --shadow:0 1px 2px rgba(0,0,0,.25),0 14px 34px -20px rgba(0,0,0,.7);
 }}
@@ -171,6 +171,12 @@ h1{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.2;let
 .sg.on .sg-label{font-size:13px;font-weight:700;color:var(--ink)}
 .sg.on .sg-label::before{content:"";position:absolute;top:2px;left:50%;margin-left:-5px;
   border:5px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+/* while a file is read, one light band sweeps across the strip, left to right */
+.strip.scanning .sg-bar{background:linear-gradient(90deg,var(--pale) 0 35%,var(--c) 50%,var(--pale) 65% 100%);
+  background-size:300% 100%;background-position:100% 0;animation:scan 1.2s cubic-bezier(.45,0,.55,1) infinite}
+.strip.scanning .sg.warn .sg-bar{animation-delay:.2s}
+.strip.scanning .sg.crit .sg-bar{animation-delay:.4s}
+@keyframes scan{0%{background-position:100% 0}60%,100%{background-position:0 0}}
 .working{margin:0;padding:24px;color:var(--graphite);font-size:15px}
 
 .verdict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:20px 40px;padding:22px 24px 22px}
@@ -203,7 +209,12 @@ details.tech p{margin:8px 0 0;padding:10px 12px;font-family:var(--mono);font-siz
 
 /* threat verdict (text and icon carry the meaning; colour only reinforces it) */
 .tbox{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:1px solid var(--rule);border-radius:8px}
-.threat.high .tbox{background:var(--red-soft);border-color:var(--red-line)}
+.threat.high .tbox{background:var(--red-soft);border-color:var(--red-line);border-left:4px solid var(--red);padding-left:16px}
+/* Critical only: a red top edge on the report and one short pulse on the alert icon */
+.report:has(.sg.crit.on){border-top:3px solid var(--red)}
+.threat.high h3{font-size:19px}
+.threat.high .ticon{animation:alarm 1.1s ease-out .8s 2}
+@keyframes alarm{from{box-shadow:0 0 0 0 var(--red-line)}to{box-shadow:0 0 0 12px transparent}}
 .threat.sus .tbox{background:var(--amber-soft);border-color:var(--amber-line)}
 .threat.none .tbox{padding:0;border:0}
 .threat.none .tlead{color:var(--graphite);font-size:14px}
@@ -228,7 +239,7 @@ details.tech p{margin:8px 0 0;padding:10px 12px;font-family:var(--mono);font-siz
 .frow:last-child{padding-bottom:0}
 .chip{justify-self:start;align-self:start;display:inline-block;margin-top:1px;padding:0 9px;font-size:12.5px;
   font-weight:600;line-height:22px;white-space:nowrap;border-radius:999px;color:var(--graphite);background:var(--wash)}
-.chip.critical{color:var(--red-ink);background:var(--red-soft)}
+.chip.critical{color:var(--on-red);background:var(--red)}
 .chip.warning{color:var(--amber-ink);background:var(--amber-soft)}
 .chip.ok{color:var(--blue-ink);background:var(--blue-soft)}
 .frow h4{margin:0;font-size:15px;font-weight:600;line-height:24px}
@@ -548,7 +559,7 @@ async function analyzeOne(name,b64,mode){
   if(!res.ok)throw new Error(data.error||"Unknown error.");
   return data;
 }
-function workingSheet(text){return `<section class="sheet report">${readingStrip("idle","in progress")}<p class="working" role="status">${text}</p></section>`;}
+function workingSheet(text){return `<section class="sheet report">${readingStrip("idle","in progress","scanning")}<p class="working" role="status">${text}</p></section>`;}
 runBtn.addEventListener("click",async()=>{
   const mode=document.querySelector('input[name=mode]:checked').value;
   runBtn.disabled=true;scanner.classList.add("busy");
@@ -590,10 +601,10 @@ const ICON_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 // The reading strip: three segments in fixed order. `kind` picks the active one
 // ("idle"/"err" = none); `label` replaces the active segment's text.
 const STRIP=[["ok","No issues found"],["warn","Warning"],["crit","Critical"]];
-function readingStrip(kind,label){
+function readingStrip(kind,label,extra){
   const on=STRIP.find(x=>x[0]===kind);
   const name=label||(on?on[1]:"not available");
-  return `<div class="strip" role="img" aria-label="${esc("Reading: "+name)}">`+
+  return `<div class="strip${extra?" "+esc(extra):""}" role="img" aria-label="${esc("Reading: "+name)}">`+
     STRIP.map(x=>`<div class="${esc("sg "+x[0]+(x===on?" on":""))}" aria-hidden="true"><span class="sg-bar"></span>`+
       `<span class="sg-label">${esc(x===on?name:x[1])}</span></div>`).join("")+`</div>`;
 }
