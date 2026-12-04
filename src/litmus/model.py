@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 # 1.1 (2026-12-03): additive ``Report.security`` verdict. 1.0 reports still load.
 REPORT_SCHEMA_VERSION = "1.1"
-TOOL_VERSION = "0.5.0"
+TOOL_VERSION = "0.5.1"
 
 
 class ArtifactKind(StrEnum):
