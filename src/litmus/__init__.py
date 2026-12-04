@@ -8,8 +8,9 @@ watermarks; no public detector exists for them.
 
 from __future__ import annotations
 
+from .api import Scanner, UploadVerdict, scan_path, scan_upload
 from .artifact import Artifact, load_bytes, load_path
-from .model import TOOL_VERSION, Report
+from .model import TOOL_VERSION, Report, ThreatLevel
 from .pipeline import TransformOptions, analyze, inspect, transform
 
 __version__ = TOOL_VERSION
@@ -17,11 +18,16 @@ __version__ = TOOL_VERSION
 __all__ = [
     "Artifact",
     "Report",
+    "Scanner",
+    "ThreatLevel",
     "TransformOptions",
+    "UploadVerdict",
     "__version__",
     "analyze",
     "inspect",
     "load_bytes",
     "load_path",
+    "scan_path",
+    "scan_upload",
     "transform",
 ]

@@ -15,12 +15,20 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import tempfile
 from pathlib import Path
 
 
 class SafeWriteError(Exception):
     """Raised when a write is refused for a safety reason."""
+
+
+def _current_umask() -> int:
+    """Return the process umask (``os.umask`` can only read it by setting it)."""
+    mask = os.umask(0o022)
+    os.umask(mask)
+    return mask
 
 
 def safe_write(path: Path, data: bytes, *, backup: bool = False) -> None:
@@ -37,7 +45,14 @@ def safe_write(path: Path, data: bytes, *, backup: bool = False) -> None:
         raise SafeWriteError(f"parent directory does not exist: {parent}")
 
     if backup and path.exists():
-        shutil.copy2(path, path.with_name(path.name + ".bak"))
+        bak = path.with_name(path.name + ".bak")
+        if os.path.islink(bak):
+            raise SafeWriteError(f"refusing to write a backup through a symlink: {bak}")
+        shutil.copy2(path, bak)
+
+    # mkstemp creates the file 0600. Keep the destination's existing mode, or use
+    # the mode a normal new file would get under the current umask.
+    mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o666 & ~_current_umask()
 
     # Temp file in the same directory guarantees os.replace is a rename, not a
     # cross-filesystem copy (which would not be atomic).
@@ -48,6 +63,7 @@ def safe_write(path: Path, data: bytes, *, backup: bool = False) -> None:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
+        os.chmod(tmp, mode)
         os.replace(tmp, path)
     except BaseException:
         tmp.unlink(missing_ok=True)

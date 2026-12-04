@@ -7,6 +7,17 @@ import logging
 from dataclasses import dataclass
 
 from .artifact import Artifact, sha256_hex
+from .image_structure import (
+    GIF_SIGNATURES,
+    JPEG_SOI,
+    PNG_SIGNATURE,
+    exif_orientation,
+    is_webp,
+    jpeg_declares_appended_images,
+    jpeg_layout,
+    png_layout,
+    svg_declares_entities,
+)
 from .inspectors import Inspector, default_inspectors
 from .model import (
     ArtifactKind,
@@ -24,13 +35,16 @@ from .model import (
 from .office import is_ooxml, ooxml_kind, strip_office_metadata
 from .pdf import is_encrypted, is_pdf, metadata_spans, strip_pdf_metadata
 from .providers import undetectable_signals
+from .security import assess as assess_security
 from .transform import STRUCTURAL_CODE_OPS, Transform, resolve_operations
 from .transform.file_strip import (
-    JPEG_SOI,
-    PNG_SIGNATURE,
+    PNG_LIMIT_REFUSAL,
+    strip_gif_metadata,
     strip_jpeg_metadata,
     strip_png_metadata,
+    strip_svg_active_content,
     strip_svg_metadata,
+    strip_webp_metadata,
 )
 from .validate import DEFAULT_MIN_LEXICAL_SIMILARITY, validate_text
 from .validate.binary import validate_image_strip
@@ -38,6 +52,7 @@ from .validate.code import validate_code
 from .validate.office import validate_office_strip
 from .validate.pdf import validate_pdf_strip
 from .validate.structural import validate_python_import_removal
+from .validate.svg import validate_svg_strip
 
 log = logging.getLogger("litmus")
 
@@ -55,6 +70,20 @@ CODE_CHANGED_REFUSAL = (
 CODE_BROKEN_REJECTION = (
     "Transformed source code no longer parses; refusing to write broken code. "
     "This is never overridable."
+)
+CODE_ORIGINAL_BROKEN_REJECTION = (
+    "The original source code does not parse, and neither does the cleaned version, "
+    "so litmus cannot check that the change is safe. Nothing was written. Fix the "
+    "syntax error first. This is never overridable."
+)
+CODE_ORIGINAL_UNPARSEABLE_REFUSAL = (
+    "The original source code does not parse, so litmus cannot prove the cleaned "
+    "version behaves the same (the clean-up may have repaired it). Nothing was "
+    "written. Review the diff, then re-run with --force to write it anyway."
+)
+CODE_TEXT_CHECK_REFUSAL = (
+    "The program structure is proven unchanged, but a text check failed. "
+    "Re-run with --force to write it anyway."
 )
 
 
@@ -86,7 +115,10 @@ def inspect(artifact: Artifact, inspectors: list[Inspector] | None = None) -> In
             log.exception("inspector %s failed", inspector.name)
             report.inspectors.append(
                 InspectorStatus(
-                    name=inspector.name, ran=False, reason=f"{type(exc).__name__}: {exc}"
+                    name=inspector.name,
+                    ran=False,
+                    reason=f"{type(exc).__name__}: {exc}",
+                    error=True,
                 )
             )
             continue
@@ -156,6 +188,9 @@ def transform(
     The returned bytes are the **original** bytes unless the transformation was
     accepted, so an unaccepted transformation can never be written by accident.
     """
+    # Reject unknown profile/operation names for every file type, not only on the
+    # text path, so a typo is never silently ignored.
+    resolve_operations(options.profile, options.operations)
     media = artifact.ref.media_type
     # PDFs are routed by signature before any text handling: a pure-ASCII PDF
     # decodes as text, and text normalization would corrupt its byte offsets.
@@ -189,15 +224,50 @@ def _transform_image(
 ) -> tuple[TransformationReport, ValidationReport, bytes]:
     tr = TransformationReport()
     data = artifact.data
-    if data.startswith(PNG_SIGNATURE):
-        new_data, removed, _ = strip_png_metadata(data)
+    # One PNG walk, reused by the orientation check and the strip.
+    png = png_layout(data) if data.startswith(PNG_SIGNATURE) else None
+    if png is not None and png.limited:
+        tr.rejected_reason = PNG_LIMIT_REFUSAL
+        return tr, ValidationReport(), data
+    orientation = exif_orientation(data, png)
+    if orientation is not None and orientation != 1:
+        # The pixel proof cannot see this: browsers rotate/flip by the tag.
+        tr.rejected_reason = (
+            "the photo's EXIF orientation tag rotates or flips it on screen; removing the tag "
+            "would change how it displays, so nothing was changed"
+        )
+        return tr, ValidationReport(), data
+    if data.startswith(JPEG_SOI):
+        layout = jpeg_layout(data)
+        if (
+            layout.end is not None
+            and layout.end < len(data)
+            and jpeg_declares_appended_images(data, layout)
+        ):
+            tr.rejected_reason = (
+                "JPEG stores additional images after its end marker (multi-picture / HDR gain "
+                "map / motion photo); removing them would change what some displays show, so "
+                "nothing was changed"
+            )
+            return tr, ValidationReport(), data
+    if png is not None:
+        new_data, removed, _ = strip_png_metadata(data, png)
         container = "png"
     elif data.startswith(JPEG_SOI):
         new_data, removed, _ = strip_jpeg_metadata(data)
         container = "jpeg"
+    elif data[:6] in GIF_SIGNATURES or is_webp(data):
+        is_gif = data[:6] in GIF_SIGNATURES
+        strip = strip_gif_metadata if is_gif else strip_webp_metadata
+        new_data, removed, _, refusal = strip(data)
+        container = "gif" if is_gif else "webp"
+        if refusal is not None:  # too large to walk completely
+            tr.rejected_reason = refusal
+            return tr, ValidationReport(), data
     else:
         tr.rejected_reason = (
-            "unsupported binary type; only PNG and JPEG metadata stripping is implemented"
+            "unsupported binary type; metadata stripping is implemented for PNG, JPEG, GIF "
+            "and WebP only"
         )
         return tr, ValidationReport(), data
 
@@ -205,7 +275,10 @@ def _transform_image(
     tr.operations.append(
         OperationResult(
             operation="strip_image_metadata",
-            description=f"Remove metadata chunks/segments from the {container} container",
+            description=(
+                f"Remove metadata chunks/segments and any trailing data from the "
+                f"{container} container"
+            ),
             semantics_preserving=True,
             applied=new_data != data,
             changes=len(data) - len(new_data),
@@ -301,58 +374,50 @@ def _transform_svg(
     tr = TransformationReport()
     assert artifact.text is not None
     before = artifact.text
-    after, removed = strip_svg_metadata(before)
+    if svg_declares_entities(before):
+        # XXE / entity expansion: refuse before any XML parser sees the file.
+        tr.rejected_reason = (
+            "SVG declares XML entities; litmus does not parse or rewrite it, so nothing was changed"
+        )
+        return tr, ValidationReport(), artifact.data
+    without_metadata, removed = strip_svg_metadata(before)
+    after, active = strip_svg_active_content(without_metadata)
     tr.performed = True
     tr.operations.append(
         OperationResult(
             operation="strip_svg_metadata",
             description="Remove <metadata>, XMP and xpacket blocks from SVG",
             semantics_preserving=True,
-            applied=after != before,
-            changes=len(before) - len(after),
+            applied=without_metadata != before,
+            changes=len(before) - len(without_metadata),
             details={"blocks_removed": removed},
+        )
+    )
+    tr.operations.append(
+        OperationResult(
+            operation="strip_svg_active_content",
+            description=(
+                "Remove <script> elements, on* event-handler attributes and "
+                "javascript: / data:text/html attribute values from SVG"
+            ),
+            semantics_preserving=True,
+            applied=after != without_metadata,
+            changes=len(without_metadata) - len(after),
+            details={"removed": active},
         )
     )
     vr = _validate_svg(before, after)
     tr.accepted = vr.all_passed is True
     if not tr.accepted:
         tr.rejected_reason = "svg validation failed: " + "; ".join(
-            c.name for c in vr.checks if c.passed is False
+            c.name for c in vr.checks if c.passed is not True
         )
     return _finish(tr, vr, after.encode("utf-8"), artifact.data)
 
 
 def _validate_svg(before: str, after: str) -> ValidationReport:
-    import xml.etree.ElementTree as ET
-
-    checks: list[Check] = []
-    try:
-        ET.fromstring(after)
-        parses = True
-        detail = "Output still parses as XML."
-    except ET.ParseError as exc:
-        parses = False
-        detail = f"Output no longer parses as XML: {exc}"
-    checks.append(Check(name="svg_parses_after", passed=parses, detail=detail))
-
-    # Drawing element counts must be untouched; only metadata was targeted.
-    def draw_count(text: str) -> int:
-        return sum(text.count(f"<{tag}") for tag in ("path", "rect", "circle", "g", "polygon"))
-
-    same = draw_count(before) == draw_count(after)
-    checks.append(
-        Check(
-            name="drawing_elements_preserved",
-            passed=same,
-            detail="Drawing-element counts are unchanged."
-            if same
-            else "Drawing-element counts changed; the strip removed more than metadata.",
-        )
-    )
-    decided = [c.passed for c in checks if c.passed is not None]
-    return ValidationReport(
-        performed=True, all_passed=all(decided) if decided else None, checks=checks
-    )
+    """Parse check plus the canonical visible-tree proof (``validate/svg.py``)."""
+    return validate_svg_strip(before, after)
 
 
 def _apply_structural(
@@ -435,10 +500,11 @@ def _transform_text(
 
     if is_code:
         code_vr = validate_code(mid, current, artifact.ref.language)
+        text_failed = [c.name for c in vr.checks if c.passed is False]
         # Structural proof leads, then the code verdict, then text checks.
         vr.checks = structural_checks + code_vr.checks + vr.checks
         tr.accepted, tr.rejected_reason, vr.all_passed = _decide_code(
-            code_vr, text_ok=vr.all_passed is not False, force=options.force_code
+            code_vr, text_failed=text_failed, force=options.force_code
         )
     else:
         vr.checks = structural_checks + vr.checks
@@ -459,27 +525,38 @@ def _check(vr: ValidationReport, name: str) -> bool | None:
 
 
 def _decide_code(
-    code_vr: ValidationReport, *, text_ok: bool, force: bool
+    code_vr: ValidationReport, *, text_failed: list[str], force: bool
 ) -> tuple[bool, str | None, bool | None]:
     """Return (accepted, rejected_reason, all_passed) for a code transform.
 
     Acceptance is driven by whether behaviour was *proven* unchanged, never by
     treating "unproven" as "safe". ``all_passed`` reports validation truth
-    independent of ``force``.
+    independent of ``force``. ``text_failed`` names the text checks that failed.
     """
+    parses_before = _check(code_vr, "code_parses_before")
     parses = _check(code_vr, "code_parses_after")
     preserved = _check(code_vr, "code_semantics_preserved")
+    text_ok = not text_failed
 
     if parses is False:
+        if parses_before is False:
+            return False, CODE_ORIGINAL_BROKEN_REJECTION, False
         return False, CODE_BROKEN_REJECTION, False
+    if parses_before is False:
+        # The output parses but the original did not: nothing can be proven.
+        return (True, None, False) if force else (False, CODE_ORIGINAL_UNPARSEABLE_REFUSAL, False)
     if preserved is True and text_ok:
         return True, None, True
     if preserved is False:
         return (True, None, False) if force else (False, CODE_CHANGED_REFUSAL, False)
-    # preserved is None (unproven), or text validation flagged something.
+    if preserved is True:
+        reason = f"validation failed: {'; '.join(text_failed)}. {CODE_TEXT_CHECK_REFUSAL}"
+        return (True, None, False) if force else (False, reason, False)
+    # preserved is None: no structural validator could decide.
+    all_passed = None if text_ok else False
     if force:
-        return True, None, None
-    return False, CODE_UNPROVEN_REFUSAL, None
+        return True, None, all_passed
+    return False, CODE_UNPROVEN_REFUSAL, all_passed
 
 
 #: Above this size, exact diffing is not worth the quadratic worst case.
@@ -509,6 +586,7 @@ def analyze(
     """Full pipeline. Returns the report and the bytes that should be written."""
     inspection = inspect(artifact, inspectors)
     report = Report(artifact=artifact.ref, inspection=inspection)
+    report.security = assess_security(report)
     output = artifact.data
     if options is not None:
         tr, vr, output = transform(artifact, options)

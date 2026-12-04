@@ -26,8 +26,9 @@ from pathlib import Path
 from typing import Any
 
 from .artifact import load_bytes
-from .model import Report
-from .pipeline import TransformOptions, analyze, inspect
+from .model import BatchReport, Report
+from .pipeline import TransformOptions, analyze
+from .security_report import render_security_report
 from .web_ui import INDEX_HTML
 
 log = logging.getLogger("litmus.server")
@@ -35,6 +36,28 @@ log = logging.getLogger("litmus.server")
 #: Upload ceiling for the browser path. Smaller than the CLI's file cap because
 #: base64 in a JSON body is memory-heavy and a browser tool is interactive.
 MAX_UPLOAD_BYTES = 16 * 1024 * 1024
+
+
+#: Most files one exported report may cover; matches the web UI's file limit.
+MAX_REPORT_FILES = 300
+
+
+def build_security_report(payload: Any) -> dict[str, str]:
+    """Render the plain-language security report for reports the UI already holds.
+
+    Pure function. ``payload`` is ``{"reports": [<Report JSON>, ...]}``; every
+    report is validated against the schema before rendering, and every value is
+    escaped by the renderer. Raises KeyError/ValueError/TypeError on bad input.
+    """
+    if not isinstance(payload, dict):
+        raise TypeError("expected a JSON object")
+    raw = payload["reports"]
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("reports must be a non-empty list")
+    if len(raw) > MAX_REPORT_FILES:
+        raise ValueError(f"too many reports ({len(raw)}; limit {MAX_REPORT_FILES})")
+    batch = BatchReport(reports=[Report.model_validate(r) for r in raw])
+    return {"html": render_security_report(batch, fmt="html")}
 
 
 def build_result(
@@ -60,7 +83,8 @@ def build_result(
             result["output_name"] = name or "cleaned"
         return result
 
-    report = Report(artifact=artifact.ref, inspection=inspect(artifact))
+    # No transform options: inspection plus the security verdict, nothing else.
+    report, _ = analyze(artifact)
     return {"report": report.model_dump(mode="json")}
 
 
@@ -97,15 +121,23 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802 - http.server API
-        if self.path != "/api/analyze":
+        if self.path not in ("/api/analyze", "/api/security-report"):
             self._send_json(404, {"error": "not found"})
             return
-        length = int(self.headers.get("Content-Length", "0") or "0")
+        raw_length = (self.headers.get("Content-Length") or "0").strip()
+        if not (raw_length.isascii() and raw_length.isdigit()):
+            # Non-numeric or negative: refuse, never read to EOF unbounded.
+            self._send_json(400, {"error": "invalid Content-Length"})
+            return
+        length = int(raw_length)
         if length > MAX_UPLOAD_BYTES:
             self._send_json(413, {"error": f"file exceeds {MAX_UPLOAD_BYTES} byte limit"})
             return
         try:
             payload = json.loads(self.rfile.read(length) or b"{}")
+            if self.path == "/api/security-report":
+                self._send_json(200, build_security_report(payload))
+                return
             data = base64.b64decode(payload["data_base64"])
             if len(data) > MAX_UPLOAD_BYTES:
                 self._send_json(413, {"error": "file too large"})

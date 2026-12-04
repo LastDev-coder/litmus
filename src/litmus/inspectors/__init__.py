@@ -5,6 +5,7 @@ from __future__ import annotations
 from .base import Inspector, InspectorOutcome
 from .c2pa import C2paInspector
 from .file_metadata import FileMetadataInspector
+from .image_threats import ImageThreatInspector
 from .office_metadata import OfficeMetadataInspector
 from .pdf_metadata import PdfMetadataInspector
 from .text_markers import TextMarkerInspector
@@ -16,6 +17,7 @@ def default_inspectors() -> list[Inspector]:
         UnicodeInspector(),
         TextMarkerInspector(),
         FileMetadataInspector(),
+        ImageThreatInspector(),
         OfficeMetadataInspector(),
         PdfMetadataInspector(),
         C2paInspector(),
@@ -25,6 +27,7 @@ def default_inspectors() -> list[Inspector]:
 __all__ = [
     "C2paInspector",
     "FileMetadataInspector",
+    "ImageThreatInspector",
     "Inspector",
     "InspectorOutcome",
     "OfficeMetadataInspector",

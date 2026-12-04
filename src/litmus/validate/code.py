@@ -37,6 +37,20 @@ _NODE_CHECK_TIMEOUT_S = 10.0
 def _python_report(before: str, after: str) -> ValidationReport:
     checks: list[Check] = []
     try:
+        ast.parse(before)
+    except SyntaxError as exc:
+        checks.append(
+            Check(
+                name="code_parses_before",
+                passed=False,
+                detail=f"The original does not parse as Python: {exc}",
+            )
+        )
+    else:
+        checks.append(
+            Check(name="code_parses_before", passed=True, detail="Original parses as Python.")
+        )
+    try:
         after_tree = ast.parse(after)
         parses = True
     except SyntaxError as exc:

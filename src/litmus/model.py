@@ -17,8 +17,9 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-REPORT_SCHEMA_VERSION = "1.0"
-TOOL_VERSION = "0.4.0"
+# 1.1 (2026-12-03): additive ``Report.security`` verdict. 1.0 reports still load.
+REPORT_SCHEMA_VERSION = "1.1"
+TOOL_VERSION = "0.5.0"
 
 
 class ArtifactKind(StrEnum):
@@ -34,6 +35,9 @@ class EvidenceClass(StrEnum):
     EMBEDDED_METADATA = "embedded_metadata"
     STATISTICAL_WATERMARK = "statistical_watermark"
     HEURISTIC_STYLE = "heuristic_style"
+    # A match from a known-signature engine (YARA rules, ClamAV). It says the
+    # bytes match a published pattern; it is not a verdict on intent.
+    KNOWN_SIGNATURE = "known_signature"
 
 
 class EvidenceLabel(StrEnum):
@@ -101,6 +105,9 @@ class InspectorStatus(BaseModel):
     name: str
     ran: bool
     reason: str | None = None
+    #: True when the inspector crashed (an exception), not a normal skip.
+    #: Upload gates treat this as "not checked" and fail closed.
+    error: bool = False
 
 
 class ProvenanceSummary(BaseModel):
@@ -147,6 +154,32 @@ class Check(BaseModel):
     measurements: dict[str, object] = Field(default_factory=dict)
 
 
+class ThreatLevel(StrEnum):
+    """Security verdict for one artifact. ``none_found`` is never "safe"."""
+
+    NONE_FOUND = "none_found"
+    SUSPICIOUS = "suspicious"
+    HIGH = "high"
+
+
+class SecurityReason(BaseModel):
+    """One finding that raised the threat level, and the level it implies."""
+
+    detector: str
+    category: str
+    severity: Severity
+    level: ThreatLevel
+    summary: str
+
+
+class SecuritySummary(BaseModel):
+    threat_level: ThreatLevel = ThreatLevel.NONE_FOUND
+    reasons: list[SecurityReason] = Field(default_factory=list)
+    #: What looked at the file: "structural" plus any signature engine that ran.
+    engines: list[str] = Field(default_factory=list)
+    note: str = ""
+
+
 class ValidationReport(BaseModel):
     performed: bool = False
     all_passed: bool | None = None
@@ -160,6 +193,8 @@ class Report(BaseModel):
     inspection: InspectionReport = Field(default_factory=InspectionReport)
     transformation: TransformationReport = Field(default_factory=TransformationReport)
     validation: ValidationReport = Field(default_factory=ValidationReport)
+    #: Added in schema 1.1; ``None`` when loading a 1.0 report.
+    security: SecuritySummary | None = None
 
     @property
     def has_findings(self) -> bool:

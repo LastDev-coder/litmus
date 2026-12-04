@@ -14,11 +14,11 @@ inputs:
     required: false
     default: "warning"
   extra-args:
-    description: "Additional arguments passed to `provenance inspect` (e.g. --json)."
+    description: "Additional arguments passed to `litmus inspect` (e.g. --json)."
     required: false
     default: ""
   version:
-    description: "Git ref of provenance to install. Defaults to the ref this action was called at."
+    description: "Git ref of litmus to install. Defaults to the ref this action was called at."
     required: false
     default: ""
 
@@ -37,7 +37,7 @@ runs:
         ref="${ref:-${{ github.action_ref }}}"
         if [ -n "$repo" ]; then
           # Used as `uses: <owner>/litmus@<ref>` from another repo.
-          pip install "litmus @ git+https://github.com/${repo}.git@${ref}"
+          pip install "litmus-cli @ git+https://github.com/${repo}.git@${ref}"
         else
           # Dogfooded in-repo via `uses: ./`.
           pip install -e .

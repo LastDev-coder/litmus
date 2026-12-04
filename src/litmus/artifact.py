@@ -24,7 +24,7 @@ _LANGUAGE_BY_SUFFIX: dict[str, str] = {
     ".java": "java",
     ".swift": "swift",
     ".ts": "typescript",
-    ".tsx": "typescript",
+    ".tsx": "tsx",
     ".js": "javascript",
     ".jsx": "javascript",
     ".mjs": "javascript",
@@ -40,6 +40,15 @@ _MEDIA_TYPE_BY_SUFFIX: dict[str, str] = {
     ".svg": "image/svg+xml",
     ".webp": "image/webp",
     ".gif": "image/gif",
+    ".bmp": "image/bmp",
+    ".dib": "image/bmp",
+    ".ico": "image/vnd.microsoft.icon",
+    ".cur": "image/vnd.microsoft.icon",
+    ".tif": "image/tiff",
+    ".tiff": "image/tiff",
+    ".heic": "image/heic",
+    ".heif": "image/heif",
+    ".avif": "image/avif",
     ".pdf": "application/pdf",
     ".md": "text/markdown",
     ".txt": "text/plain",
@@ -112,8 +121,15 @@ def _decode(data: bytes) -> tuple[str | None, str | None]:
     return text, "utf-8-sig" if data.startswith(codecs.BOM_UTF8) else "utf-8"
 
 
+def _suffix(path: Path | None) -> str:
+    """Lower-case suffix, ignoring trailing dots/spaces (Windows drops them on save)."""
+    if path is None:
+        return ""
+    return Path(path.name.rstrip(". ")).suffix.lower()
+
+
 def classify(path: Path | None, data: bytes, text: str | None) -> tuple[ArtifactKind, str | None]:
-    language = _LANGUAGE_BY_SUFFIX.get(path.suffix.lower()) if path else None
+    language = _LANGUAGE_BY_SUFFIX.get(_suffix(path))
     if text is None:
         return ArtifactKind.BINARY, None
     if language is not None:
@@ -124,7 +140,7 @@ def classify(path: Path | None, data: bytes, text: str | None) -> tuple[Artifact
 def load_bytes(data: bytes, *, path: Path | None = None) -> Artifact:
     text, encoding = _decode(data)
     kind, language = classify(path, data, text)
-    media_type = _MEDIA_TYPE_BY_SUFFIX.get(path.suffix.lower()) if path else None
+    media_type = _MEDIA_TYPE_BY_SUFFIX.get(_suffix(path))
     ref = ArtifactRef(
         path=str(path) if path else None,
         kind=kind,

@@ -74,6 +74,7 @@ def test_skipped_inspectors_are_recorded(clean_text: str) -> None:
         "unicode",
         "text_markers",
         "file_metadata",
+        "image_threats",
         "office_metadata",
         "pdf_metadata",
         "c2pa",
@@ -87,7 +88,7 @@ def test_report_round_trips_through_json(dirty_text: str) -> None:
     report, _ = analyze(artifact)
     payload = json.loads(report.model_dump_json())
     assert Report.model_validate(payload) == report
-    assert payload["schema_version"] == "1.0"
+    assert payload["schema_version"] == "1.1"
     assert payload["artifact"]["sha256"] == artifact.ref.sha256
 
 

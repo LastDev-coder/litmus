@@ -28,345 +28,342 @@ _PROFILE_OPTIONS = "".join(
 
 # The web UI. Deliberately self-contained (inline CSS/JS, no external fetches)
 # so it satisfies the page's strict CSP and the project's local-only stance.
-# Aesthetic: a warm "forensic lab" — dark, dimensional, friendly. All result
-# copy is written for non-technical readers; raw identifiers stay available
-# in small print so nothing is hidden, only translated.
+# Look: a quiet file-inspection instrument on cool lab paper. The one bold
+# element is the litmus strip: the logo mark, and the reading strip at the top
+# of every result (blue no issues, amber warning, red critical), whose active
+# segment "develops" into its colour once. All result copy is written for non-technical
+# readers; raw identifiers stay available in small print.
 INDEX_HTML = """<!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>litmus</title>
+<meta name="color-scheme" content="light dark">
+<title>litmus: file inspection</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 28'%3E%3Crect x='1' y='1' width='14' height='26' rx='3.5' fill='%23fff' stroke='%2316213E' stroke-width='1.5'/%3E%3Cpath d='M1.75 15h12.5v8.5a2.75 2.75 0 0 1-2.75 2.75h-7a2.75 2.75 0 0 1-2.75-2.75z' fill='%233B4CC0'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#06070d; --bg2:#0a0d16; --panel:rgba(19,25,37,.66); --panel-2:rgba(24,31,46,.6);
-  --raise:#1a2233; --ink:#eef2f8; --dim:#9aa7bb; --faint:#5c6879;
-  --line:rgba(130,150,185,.12); --line-2:rgba(150,170,205,.2);
-  --signal:#ffb020; --signal-2:#ff863a; --signal-soft:rgba(255,176,32,.14); --signal-glow:rgba(255,150,40,.45);
-  --good:#3ddc97;   --good-soft:rgba(61,220,151,.13);
-  --bad:#ff6b6b;    --bad-soft:rgba(255,107,107,.12);
+  color-scheme:light;
+  --paper:#F5F7FA; --sheet:#FFFFFF; --ink:#16213E; --graphite:#5A6478;
+  --rule:#DCE1EA; --rule-2:#C3CAD7; --wash:#EEF1F5; --strip:#E3E7EE;
+  --blue:#3B4CC0; --blue-hover:#3141A8; --blue-ink:#3B4CC0; --blue-soft:#EEF0FB; --blue-line:#CDD3F2; --on-blue:#FFFFFF;
+  --pale-ok:#E2E6F9; --pale-ok-line:#BCC5EE; --pale-warn:#F7E9CF; --pale-warn-line:#E2C893;
+  --pale-crit:#F7DFE1; --pale-crit-line:#E7B6BC;
+  --red:#C8323F; --red-ink:#A12631; --red-soft:#FBEDEE; --red-line:#EEC5C9;
+  --amber:#B97A12; --amber-ink:#8A5A08; --amber-soft:#FBF3E4; --amber-line:#EBD5AE;
+  --shadow:0 1px 2px rgba(22,33,62,.05),0 12px 32px -20px rgba(22,33,62,.28);
+  --display:"Avenir Next","Avenir","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",Roboto,system-ui,sans-serif;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-  --round:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN","Trebuchet MS",var(--sans);
-  --radius:20px;
-  --glass:saturate(160%) blur(16px);
-  --card-shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 -24px 50px rgba(0,0,0,.22) inset,
-    0 28px 64px -22px rgba(0,0,0,.75), 0 8px 24px -14px rgba(0,0,0,.6);
-  --card-shadow-hover:0 1px 0 rgba(255,255,255,.10) inset, 0 -24px 50px rgba(0,0,0,.24) inset,
-    0 46px 100px -28px rgba(0,0,0,.9), 0 14px 34px -16px rgba(0,0,0,.72);
 }
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --paper:#0E1629; --sheet:#141E35; --ink:#E6EAF2; --graphite:#A3ADC2;
+  --rule:#26324D; --rule-2:#36456A; --wash:#1B2642; --strip:#2A3656;
+  --blue:#8D9BF5; --blue-hover:#A7B2F8; --blue-ink:#A9B4F8; --blue-soft:#1D2752; --blue-line:#34407A; --on-blue:#0E1629;
+  --pale-ok:#1E2850; --pale-ok-line:#3A4785; --pale-warn:#2B2619; --pale-warn-line:#5E4C26;
+  --pale-crit:#2E1B29; --pale-crit-line:#61303F;
+  --red:#F27C87; --red-ink:#F59AA3; --red-soft:#2C1A2A; --red-line:#5B2A3A;
+  --amber:#E3A94B; --amber-ink:#EDBE6E; --amber-soft:#29241B; --amber-line:#5A4825;
+  --shadow:0 1px 2px rgba(0,0,0,.25),0 14px 34px -20px rgba(0,0,0,.7);
+}}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-html,body{height:100%}
-body{
-  margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
-  font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden;
-}
-/* layered atmosphere: drifting aurora + masked grid */
-.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.bg::before{content:"";position:absolute;inset:-25%;
-  background:
-    radial-gradient(38% 30% at 18% 12%, rgba(255,150,40,.18), transparent 60%),
-    radial-gradient(34% 30% at 86% 8%, rgba(96,124,255,.14), transparent 60%),
-    radial-gradient(46% 42% at 74% 88%, rgba(61,220,151,.10), transparent 60%),
-    radial-gradient(40% 36% at 8% 92%, rgba(255,84,120,.08), transparent 60%);
-  filter:blur(38px);animation:aurora 26s ease-in-out infinite alternate}
-.bg::after{content:"";position:absolute;inset:0;
-  background-image:linear-gradient(rgba(140,160,195,.05) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(140,160,195,.05) 1px,transparent 1px);
-  background-size:50px 50px;
-  -webkit-mask:radial-gradient(120% 82% at 50% 0%,#000 38%,transparent 100%);
-  mask:radial-gradient(120% 82% at 50% 0%,#000 38%,transparent 100%)}
-@keyframes aurora{0%{transform:translate3d(-2%,-1%,0) scale(1.05) rotate(0deg)}
-  100%{transform:translate3d(2%,3%,0) scale(1.18) rotate(5deg)}}
-/* film grain */
-body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.4;mix-blend-mode:overlay;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size:150px}
-/* pointer-follow glow */
-body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:radial-gradient(300px circle at var(--mx,50%) var(--my,-20%), rgba(255,176,32,.10), transparent 72%)}
-.wrap{position:relative;z-index:2;max-width:840px;margin:0 auto;padding:54px 22px 120px}
-header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
-.brand{font-family:var(--mono);font-weight:600;font-size:16px;letter-spacing:.36em;text-transform:uppercase;
-  background:linear-gradient(90deg,#ffffff,#c4cfe0);-webkit-background-clip:text;background-clip:text;color:transparent}
-.brand b{background:linear-gradient(90deg,var(--signal),var(--signal-2));-webkit-background-clip:text;background-clip:text;
-  color:transparent;text-shadow:0 0 18px var(--signal-glow)}
-.ver{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.12em;
-  padding:4px 11px;border:1px solid var(--line-2);border-radius:999px;
-  background:rgba(255,255,255,.03);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
-.tagline{color:var(--dim);margin:16px 0 34px;max-width:60ch;font-size:16.5px;line-height:1.6;
-  animation:fadeUp .8s .05s cubic-bezier(.2,.7,.2,1) both}
-.tagline b{color:var(--ink);font-weight:700}
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-
-/* ---- scanner (upload) ---- */
-.scanner{position:relative;border:1px solid var(--line-2);border-radius:var(--radius);
-  background:linear-gradient(180deg,var(--panel),var(--panel-2));overflow:hidden;
-  box-shadow:var(--card-shadow);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);
-  transform-style:preserve-3d;transition:transform .18s cubic-bezier(.2,.7,.2,1), box-shadow .3s;
-  animation:fadeUp .9s .1s cubic-bezier(.2,.7,.2,1) both}
-.scanner::before{content:"";position:absolute;inset:0;border-radius:var(--radius);pointer-events:none;
-  background:linear-gradient(140deg,rgba(255,255,255,.06),transparent 30%,transparent 70%,rgba(255,255,255,.03));
-  -webkit-mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);mask-composite:exclude;padding:1px;opacity:.7}
-.scanner:hover{box-shadow:var(--card-shadow-hover)}
-#drop{position:relative;padding:50px 28px;text-align:center;cursor:pointer;
-  transition:background .18s ease, box-shadow .18s ease;outline:none}
-#drop:focus-visible{box-shadow:inset 0 0 0 2px var(--signal)}
-#drop .eye{display:block;margin:0 auto 16px;width:46px;height:46px;color:var(--faint);
-  transition:color .2s,transform .25s cubic-bezier(.2,.7,.2,1.4)}
-#drop:hover .eye{color:var(--dim);transform:translateY(-2px)}
-#drop .big{font-family:var(--round);font-size:16px;color:var(--ink)}
-#drop .big u{text-decoration:none;color:var(--signal);border-bottom:1px dashed var(--signal)}
-#drop .hint{display:block;margin-top:8px;font-size:12.5px;color:var(--faint);
-  font-family:var(--mono);letter-spacing:.04em}
-.scanner.over #drop{background:var(--signal-soft)}
-.scanner.over #drop .eye{color:var(--signal);transform:scale(1.1)}
-.scanner.over::after,.scanner.busy::after{content:"";position:absolute;left:0;right:0;height:2px;top:0;
-  background:linear-gradient(90deg,transparent,var(--signal),transparent);
-  animation:scan 1.1s linear infinite;z-index:2}
-@keyframes scan{0%{top:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
-
-.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
-  padding:16px 20px;border-top:1px solid var(--line);background:var(--panel)}
-.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;
-  box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
-.seg label{padding:7px 16px;font-family:var(--round);font-size:13px;
-  color:var(--dim);cursor:pointer;transition:.15s;user-select:none}
-.seg input{position:absolute;opacity:0;pointer-events:none}
-.seg label:has(input:checked){background:var(--signal);color:#0a0c11;font-weight:700}
-.opt{display:inline-flex;gap:7px;align-items:center;font-size:13px;color:var(--dim)}
-.opt select{font-family:var(--sans);font-size:12.5px;padding:6px 8px;border-radius:8px;
-  border:1px solid var(--line-2);background:var(--panel-2);color:var(--ink)}
-#run{margin-left:auto;font-family:var(--round);font-size:13.5px;letter-spacing:.02em;
-  background:linear-gradient(180deg,#ffc14d,var(--signal));color:#0a0c11;font-weight:700;
-  border:0;border-radius:10px;padding:10px 22px;cursor:pointer;
-  box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 6px 16px rgba(255,176,32,.25);
-  transition:transform .12s ease, box-shadow .12s ease, filter .12s}
-#run:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px);
-  box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 10px 22px rgba(255,176,32,.32)}
-#run:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 3px 8px rgba(255,176,32,.2)}
-#run:disabled{opacity:.35;cursor:not-allowed}
-#chosen{font-family:var(--mono);font-size:12px;color:var(--faint);padding:0 20px 14px;background:var(--panel)}
-#chosen:not(:empty){padding-top:2px}
-
-/* ---- results ---- */
-#out{margin-top:28px;display:grid;gap:18px}
-.panel{border:1px solid var(--line-2);border-radius:var(--radius);background:var(--panel);
-  overflow:hidden;box-shadow:var(--card-shadow);
-  -webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);
-  transition:transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s, opacity .6s;}
-.panel:hover{transform:translateY(-3px);box-shadow:var(--card-shadow-hover)}
-/* scroll-reveal: panels rise into view as you scroll */
-.panel,.footnote,.resetrow{opacity:0;transform:translateY(28px) scale(.985);
-  transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);
-  transition-delay:calc(var(--i,0)*70ms)}
-.panel.in,.footnote.in,.resetrow.in{opacity:1;transform:none}
-.panel.in:hover{transform:translateY(-3px)}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-
-/* verdict hero */
-.hero{display:flex;gap:20px;align-items:center;padding:26px 26px;position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
-  background:linear-gradient(105deg,transparent,rgba(255,255,255,.045),transparent);
-  animation:sheen 1.6s .35s cubic-bezier(.2,.7,.3,1) both}
-@keyframes sheen{to{left:120%}}
-.orb{flex:0 0 auto;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;position:relative}
-.orb svg{width:30px;height:30px;position:relative;z-index:1}
-.orb::before{content:"";position:absolute;inset:0;border-radius:50%;
-  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.5),transparent 42%),var(--orb-c,#2b3648);
-  box-shadow:0 8px 20px var(--orb-glow,rgba(0,0,0,.4)), 0 2px 4px rgba(0,0,0,.4),
-    0 1px 1px rgba(255,255,255,.25) inset, 0 -6px 12px rgba(0,0,0,.28) inset}
-.hero.ok .orb{--orb-c:linear-gradient(180deg,#3ddc97,#1fa76c);--orb-glow:rgba(61,220,151,.35)}
-.hero.warn .orb{--orb-c:linear-gradient(180deg,#ffc14d,#e09612);--orb-glow:rgba(255,176,32,.35)}
-.hero.no .orb{--orb-c:linear-gradient(180deg,#ff8a8a,#d84a4a);--orb-glow:rgba(255,107,107,.3)}
-.hero.ok .orb::after{content:"";position:absolute;inset:-6px;border-radius:50%;
-  border:2px solid var(--good);opacity:0;animation:pulse 1s .3s ease-out 2}
-@keyframes pulse{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.5);opacity:0}}
-.hero h1{margin:0 0 4px;font-family:var(--round);font-size:22px;line-height:1.2;font-weight:700}
-.hero p{margin:0;color:var(--dim);font-size:14px;max-width:52ch}
-.hero .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
-  color:var(--faint);display:block;margin-bottom:6px}
-.hero .num{color:var(--signal);font-variant-numeric:tabular-nums}
-.checkdraw{stroke-dasharray:26;stroke-dashoffset:26;animation:draw .5s .25s ease-out forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-.heroCta{margin:0 26px 22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.dl{display:inline-block;text-decoration:none}
-.dl button{font-family:var(--round);font-size:14px;font-weight:700;letter-spacing:.02em;
-  background:linear-gradient(180deg,#4ce8a6,#26bd7e);color:#07130d;border:0;border-radius:12px;
-  padding:12px 22px;cursor:pointer;display:flex;gap:9px;align-items:center;
-  box-shadow:0 1px 0 rgba(255,255,255,.4) inset, 0 8px 20px rgba(61,220,151,.28);
-  transition:transform .12s, box-shadow .12s, filter .12s}
-.dl button:hover{filter:brightness(1.05);transform:translateY(-1px)}
-.dl button:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 3px 8px rgba(61,220,151,.2)}
-.ctaNote{color:var(--faint);font-size:12.5px}
-
-/* findings */
-.panel h2{margin:0;padding:14px 20px;font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--line);
-  display:flex;justify-content:space-between;align-items:center}
-.panel h2 .count{color:var(--signal)}
-.cards{padding:14px;display:grid;gap:10px}
-.finding{border:1px solid var(--line);border-radius:13px;background:var(--panel-2);
-  padding:14px 16px;animation:rise .45s both;transition:border-color .15s, transform .15s}
-.finding:hover{border-color:var(--line-2);transform:translateY(-1px)}
-.finding .top{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
-.fico{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
-  background:var(--raise);color:var(--signal);border:1px solid var(--line-2);
-  box-shadow:0 1px 0 rgba(255,255,255,.05) inset, 0 3px 8px rgba(0,0,0,.3)}
-.fico svg{width:17px;height:17px}
-.ftitle{font-family:var(--round);font-size:15px;font-weight:700;color:var(--ink)}
-.tag{margin-left:auto;font-family:var(--round);font-size:11px;font-weight:700;padding:3px 10px;
-  border-radius:999px}
-.tag.warning{background:var(--signal-soft);color:var(--signal)}
-.tag.notice{background:rgba(147,160,179,.14);color:var(--dim)}
-.tag.info{background:rgba(147,160,179,.10);color:var(--faint)}
-.fbody{color:var(--dim);margin:7px 0 0;font-size:13.5px;line-height:1.5}
-.floc{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:7px}
-.payload{margin-top:10px;font-family:var(--mono);font-size:13px;background:var(--bad-soft);
-  border:1px solid var(--bad);border-radius:9px;padding:9px 12px;color:var(--ink)}
-.payload span{color:var(--bad);letter-spacing:.05em;text-transform:uppercase;font-size:10.5px;display:block;margin-bottom:3px}
-.fix{display:flex;gap:7px;align-items:center;font-family:var(--round);font-size:12.5px;font-weight:600;
-  color:var(--good);margin-top:9px}
-.fix svg{width:13px;height:13px}
-.rawid{font-family:var(--mono);font-size:10px;color:var(--faint);opacity:.7}
-
-.allclear{display:flex;gap:14px;align-items:center;padding:22px 20px;color:var(--dim);font-size:14px}
-.allclear svg{color:var(--good);flex:0 0 auto}
-
-/* file strip + fine print */
-.meta{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--dim);padding:14px 20px;align-items:baseline}
-.meta b{color:var(--ink);font-weight:600;font-family:var(--round)}
-.meta .fp{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-left:auto}
-.notes{padding:14px 20px;color:var(--faint);font-size:12.5px;line-height:1.65}
-.notes b{color:var(--dim)}
-.footnote{max-width:60ch;margin:14px auto 2px;padding:0 20px;text-align:center;
-  color:var(--faint);font-size:12px;line-height:1.6}
-details.tech{margin-top:8px}
-details.tech summary{cursor:pointer;font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.06em}
-details.tech div{margin-top:6px;font-family:var(--mono);font-size:11.5px;color:var(--faint);line-height:1.6}
-.working{padding:28px 20px;color:var(--dim);font-family:var(--round);font-size:14px}
-.working::after{content:"";animation:dots 1.2s steps(4,end) infinite}
-@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
-
-/* input-source toggle + paste box */
-.source{display:flex;gap:4px;padding:12px 12px 0}
-.source button{flex:0 0 auto;font-family:var(--round);font-size:13px;font-weight:600;color:var(--dim);
-  background:transparent;border:0;border-radius:9px 9px 0 0;padding:9px 16px;cursor:pointer;transition:.15s}
-.source button[aria-selected="true"]{color:var(--ink);background:var(--panel);box-shadow:inset 0 -2px 0 var(--signal)}
-#paste{width:calc(100% - 24px);margin:12px;min-height:150px;resize:vertical;
-  font-family:var(--mono);font-size:13px;line-height:1.5;color:var(--ink);
-  background:var(--panel-2);border:1px solid var(--line-2);border-radius:12px;padding:14px;outline:none}
-#paste:focus{box-shadow:inset 0 0 0 2px var(--signal-soft),0 0 0 1px var(--signal)}
-#paste::placeholder{color:var(--faint)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--body);
+  -webkit-font-smoothing:antialiased}
+::selection{background:var(--blue-soft);color:var(--ink)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button,select,input,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
 
-/* C2PA / verification verdict on a finding */
-.verify{display:inline-flex;gap:6px;align-items:center;margin-top:9px;font-family:var(--round);
-  font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
-.verify.genuine{background:var(--good-soft);color:var(--good)}
-.verify.unver{background:var(--signal-soft);color:var(--signal)}
-.verify.invalid{background:var(--bad-soft);color:var(--bad)}
+/* ---- top bar ---- */
+.topbar{background:var(--sheet);border-bottom:1px solid var(--rule)}
+.bar{max-width:1008px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;
+  font-size:21px;letter-spacing:-.025em;color:var(--ink);line-height:1}
+.mark{flex:0 0 auto;display:block}
+.mark .m-paper{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5}
+.mark .m-dev{fill:var(--blue)}
+.brand .mark{width:13px;height:23px}
+.area{padding-left:14px;border-left:1px solid var(--rule);color:var(--graphite);
+  font-family:var(--display);font-weight:500;font-size:15px;line-height:22px}
+.local{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--graphite);white-space:nowrap}
+.local i{width:8px;height:8px;border-radius:999px;background:var(--blue)}
 
-/* before/after reveal (diff) */
-.reveal{padding:14px 18px 18px}
-.reveal .lead{color:var(--dim);font-size:13px;margin:0 0 10px}
-.reveal pre{margin:0;padding:14px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line-2);
-  font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word;
-  max-height:260px;overflow:auto;color:var(--ink)}
-.chip-hidden{display:inline-block;background:var(--bad);color:#180a0a;font-family:var(--mono);font-size:9.5px;
-  font-weight:700;letter-spacing:.03em;border-radius:5px;padding:1px 5px;margin:0 1px;vertical-align:middle;transform:translateY(-1px)}
+/* ---- page ---- */
+main{max-width:1008px;margin:0 auto;padding:40px 24px 24px}
+h1{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.2;letter-spacing:-.015em;margin:0 0 8px}
+.lead{margin:0 0 24px;color:var(--graphite);font-size:17px;line-height:1.5;max-width:60ch}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow)}
 
-/* copy-text output (paste mode) */
-.copywrap{padding:0 18px 18px}
-.copybtn{font-family:var(--round);font-size:13px;font-weight:700;background:var(--raise);color:var(--ink);
-  border:1px solid var(--line-2);border-radius:10px;padding:9px 16px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;transition:.15s}
-.copybtn:hover{border-color:var(--signal);color:var(--signal)}
-.copybtn.done{background:var(--good-soft);color:var(--good);border-color:var(--good)}
+/* ---- inspection panel ---- */
+.inspect{padding:20px 24px 24px}
+.seg{display:inline-flex;gap:2px;padding:3px;background:var(--wash);border:1px solid var(--rule);border-radius:8px}
+.seg button,.seg label{position:relative;font-size:14px;font-weight:500;line-height:20px;color:var(--graphite);
+  background:transparent;border:0;border-radius:6px;padding:6px 14px;cursor:pointer;user-select:none}
+.seg button:hover,.seg label:hover{color:var(--ink)}
+.seg button[aria-selected="true"],.seg label:has(input:checked){background:var(--sheet);color:var(--ink);
+  font-weight:600;box-shadow:0 0 0 1px var(--rule-2)}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.seg label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:1px}
 
-/* start-over / reset */
-.resetrow{text-align:center;margin-top:4px}
-.resetbtn{font-family:var(--round);font-size:13.5px;font-weight:600;color:var(--dim);background:var(--panel);
-  border:1px solid var(--line-2);border-radius:11px;padding:10px 22px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;
-  box-shadow:var(--card-shadow);transition:transform .12s,border-color .15s,color .15s}
-.resetbtn:hover{color:var(--ink);border-color:var(--signal);transform:translateY(-1px)}
-.resetbtn:active{transform:translateY(1px)}
-.resetbtn svg{width:15px;height:15px}
+#drop{margin-top:16px;display:flex;gap:18px;align-items:center;padding:26px 24px;cursor:pointer;
+  background:var(--paper);border:1.5px dashed var(--rule-2);border-radius:8px;
+  transition:border-color .15s,background-color .15s}
+#drop:hover{border-color:var(--blue)}
+#drop:focus-visible{outline-offset:3px}
+#drop .mark{width:22px;height:40px}
+#drop .mark .m-dev{fill:var(--strip);transition:fill .3s}
+#drop:hover .mark .m-dev,.scanner.over #drop .mark .m-dev{fill:var(--blue)}
+.scanner.over #drop{border-color:var(--blue);background:var(--blue-soft)}
+.dz-big{display:block;font-family:var(--display);font-size:17px;font-weight:600;color:var(--ink)}
+.dz-big u{color:var(--blue-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+.dz-hint{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:var(--graphite);max-width:72ch}
+#chosen{margin:12px 0 0;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+#chosen:empty{display:none}
+#paste{display:block;width:100%;margin-top:16px;min-height:168px;resize:vertical;padding:14px 16px;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;color:var(--ink);background:var(--paper);
+  border:1px solid var(--rule-2);border-radius:8px}
+#paste:focus-visible{outline-offset:1px}
+#paste::placeholder{color:var(--graphite);font-family:var(--body);font-size:14px}
 
-/* batch (multi-file) summary + rows */
-.batch{padding:8px 14px 14px;display:grid;gap:8px}
-.brow{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);
-  border-radius:12px;background:var(--panel-2);transition:border-color .15s}
-.brow:hover{border-color:var(--line-2)}
-.brow .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
-.brow .dot.ok{background:var(--good)} .brow .dot.warn{background:var(--signal)} .brow .dot.no{background:var(--bad)}
-.brow .bname{font-family:var(--round);font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.brow .bstat{margin-left:auto;font-size:12.5px;color:var(--dim);flex:0 0 auto}
-.brow a.mini{margin-left:10px;text-decoration:none}
-.brow a.mini button{font-family:var(--round);font-size:12px;font-weight:700;background:var(--good);color:#07130d;
-  border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
-/* premium finishing details */
-::selection{background:rgba(255,176,32,.28);color:#fff}
-::-webkit-scrollbar{width:12px;height:12px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:linear-gradient(var(--line-2),var(--raise));border-radius:99px;
-  border:3px solid transparent;background-clip:padding-box}
-::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--signal-soft),var(--line-2));background-clip:padding-box}
-html{scrollbar-color:var(--line-2) transparent}
-.hero .orb{animation:float 5s ease-in-out infinite}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-@media (prefers-reduced-motion:reduce){
-  *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
-  .panel,.footnote,.resetrow{opacity:1!important;transform:none!important}
-  .bg::before{animation:none!important}
+.controls{margin-top:20px;padding-top:20px;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;
+  align-items:flex-end;gap:16px 28px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--graphite)}
+.field select{font-size:14px;color:var(--ink);background:var(--sheet);border:1px solid var(--rule-2);
+  border-radius:8px;padding:0 10px;height:36px;width:290px;max-width:100%}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);height:38px;cursor:pointer}
+.check input{width:16px;height:16px;margin:0;accent-color:var(--blue)}
+.check small{color:var(--graphite);font-size:13px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;
+  font-size:14px;font-weight:600;line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;
+  color:var(--ink);background:var(--sheet);border:1px solid var(--rule-2);border-radius:8px;
+  transition:background-color .12s,border-color .12s,color .12s}
+.btn:hover{border-color:var(--graphite)}
+.btn svg{width:16px;height:16px;flex:0 0 auto}
+.btn.primary{color:var(--on-blue);background:var(--blue);border-color:var(--blue)}
+.btn.primary:hover{background:var(--blue-hover);border-color:var(--blue-hover)}
+.btn.quiet{background:transparent;border-color:transparent;color:var(--graphite)}
+.btn.quiet:hover{background:var(--wash);color:var(--ink)}
+.btn.small{height:32px;padding:0 12px;font-size:13px}
+.btn:disabled{cursor:not-allowed;color:var(--graphite);background:var(--wash);border-color:var(--rule)}
+#run{margin-left:auto;height:40px;padding:0 22px;font-size:15px}
+
+/* ---- results: one report sheet ---- */
+#out{margin-top:24px}
+#out:empty{display:none}
+.report{overflow:hidden}
+/* the reading strip: a three-segment test strip; the active segment "develops" once */
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:22px 24px 0}
+.sg{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+.sg-bar{display:block;height:18px;border:1px solid var(--line);border-radius:2px;background:var(--pale)}
+.sg.ok{--c:var(--blue);--pale:var(--pale-ok);--line:var(--pale-ok-line)}
+.sg.warn{--c:var(--amber);--pale:var(--pale-warn);--line:var(--pale-warn-line)}
+.sg.crit{--c:var(--red);--pale:var(--pale-crit);--line:var(--pale-crit-line)}
+.sg.on .sg-bar{border-color:var(--c);
+  background:linear-gradient(90deg,var(--c) 0 42%,var(--pale) 58% 100%);
+  background-size:250% 100%;background-position:100% 0;
+  animation:develop .75s cubic-bezier(.35,.6,.2,1) .06s forwards}
+@keyframes develop{to{background-position:0 0}}
+.sg-label{position:relative;display:block;padding-top:9px;text-align:center;font-size:12.5px;
+  line-height:18px;color:var(--graphite)}
+.sg.on .sg-label{font-size:13px;font-weight:700;color:var(--ink)}
+.sg.on .sg-label::before{content:"";position:absolute;top:2px;left:50%;margin-left:-5px;
+  border:5px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+.working{margin:0;padding:24px;color:var(--graphite);font-size:15px}
+
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:20px 40px;padding:22px 24px 22px}
+.verdict h2{margin:0 0 6px;font-family:var(--display);font-weight:600;font-size:22px;line-height:1.25;letter-spacing:-.01em}
+.verdict h2:focus{outline:none}
+.vlead{margin:0;color:var(--graphite);max-width:60ch}
+.vlead b{color:var(--ink);font-weight:600}
+.vmeta{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-self:start;
+  font-size:13px;padding-left:20px;border-left:1px solid var(--rule)}
+.vmeta div{display:contents}
+.vmeta dt{color:var(--graphite)}
+.vmeta dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.vmeta .fname{font-weight:600}
+.mono,.vmeta .mono{font-family:var(--mono);font-size:12.5px}
+.cta{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:0 24px 22px}
+.ctanote{font-size:13px;color:var(--graphite)}
+.errmsg{margin:0 24px 22px;padding:10px 12px;font-family:var(--mono);font-size:13px;color:var(--ink);
+  background:var(--paper);border:1px solid var(--rule);border-radius:8px;overflow-wrap:anywhere}
+details.tech{padding:0 24px 20px;font-size:13px;color:var(--graphite)}
+details.tech summary{cursor:pointer;width:max-content;max-width:100%}
+details.tech p{margin:8px 0 0;padding:10px 12px;font-family:var(--mono);font-size:12.5px;color:var(--ink);
+  background:var(--paper);border:1px solid var(--rule);border-radius:8px;overflow-wrap:anywhere}
+
+.part{padding:20px 24px;border-top:1px solid var(--rule)}
+.part h3{margin:0;display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:17px;
+  font-weight:600;line-height:1.3}
+.count{font-family:var(--body);font-size:12.5px;font-weight:600;line-height:18px;color:var(--graphite);
+  background:var(--wash);border-radius:999px;padding:0 8px}
+.part .sub{margin:4px 0 0;color:var(--graphite);font-size:14px;max-width:68ch}
+
+/* threat verdict (text and icon carry the meaning; colour only reinforces it) */
+.tbox{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:1px solid var(--rule);border-radius:8px}
+.threat.high .tbox{background:var(--red-soft);border-color:var(--red-line)}
+.threat.sus .tbox{background:var(--amber-soft);border-color:var(--amber-line)}
+.threat.none .tbox{padding:0;border:0}
+.threat.none .tlead{color:var(--graphite);font-size:14px}
+.threat.none h3{font-size:15px}
+.ticon{flex:0 0 auto;width:28px;height:28px;border-radius:999px;display:grid;place-items:center;
+  color:var(--sheet);background:var(--graphite)}
+.ticon svg{width:16px;height:16px}
+.threat.high .ticon{background:var(--red)} .threat.sus .ticon{background:var(--amber)}
+.threat.none .ticon{background:var(--blue-soft);color:var(--blue-ink)}
+.tmain{min-width:0}
+.threat h3{line-height:28px}
+.threat.high h3{color:var(--red-ink)} .threat.sus h3{color:var(--amber-ink)}
+.tlead{margin:2px 0 0;color:var(--ink);max-width:66ch}
+.treasons{margin:10px 0 0;padding-left:18px;display:grid;gap:2px;font-weight:600}
+.tsmall{margin:10px 0 0;font-size:13px;color:var(--graphite);max-width:72ch}
+.tsmall+.tsmall{margin-top:2px}
+
+/* findings: one list of rows */
+.flist{list-style:none;margin:12px 0 0;padding:0}
+.frow{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 16px;padding:16px 0;border-top:1px solid var(--rule)}
+.frow:first-child{border-top:0;padding-top:6px}
+.frow:last-child{padding-bottom:0}
+.chip{justify-self:start;align-self:start;display:inline-block;margin-top:1px;padding:0 9px;font-size:12.5px;
+  font-weight:600;line-height:22px;white-space:nowrap;border-radius:999px;color:var(--graphite);background:var(--wash)}
+.chip.critical{color:var(--red-ink);background:var(--red-soft)}
+.chip.warning{color:var(--amber-ink);background:var(--amber-soft)}
+.chip.ok{color:var(--blue-ink);background:var(--blue-soft)}
+.frow h4{margin:0;font-size:15px;font-weight:600;line-height:24px}
+.fbody{margin:2px 0 0;color:var(--graphite);font-size:14px;max-width:68ch}
+.fnote{margin:6px 0 0;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.evidence{margin:10px 0 0;border:1px solid var(--rule);border-radius:8px;background:var(--paper);overflow:hidden}
+.evidence span{display:block;padding:6px 12px;font-size:12.5px;color:var(--graphite);border-bottom:1px solid var(--rule);background:var(--wash)}
+.evidence code{display:block;padding:10px 12px;font-family:var(--mono);font-size:13px;line-height:1.55;
+  color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+.evidence.alert{border-color:var(--red-line)}
+.evidence.alert span{background:var(--red-soft);color:var(--red-ink);border-bottom-color:var(--red-line)}
+.verify{display:inline-block;margin:8px 0 0;padding:0 10px;font-size:13px;font-weight:600;line-height:24px;border-radius:999px}
+.verify.genuine{color:var(--blue-ink);background:var(--blue-soft)}
+.verify.unver{color:var(--amber-ink);background:var(--amber-soft)}
+.verify.invalid{color:var(--red-ink);background:var(--red-soft)}
+.verify small{font-weight:500}
+.fix{display:flex;gap:6px;align-items:center;margin:8px 0 0;font-size:13px;font-weight:600;color:var(--blue-ink)}
+.fix svg{width:14px;height:14px;flex:0 0 auto}
+details.fdet{margin:8px 0 0;font-size:13px;color:var(--graphite)}
+details.fdet summary{cursor:pointer;width:max-content;max-width:100%}
+details.fdet p{margin:6px 0 0;overflow-wrap:anywhere}
+details.fdet code{font-family:var(--mono);font-size:12px;color:var(--ink)}
+
+/* before/after reveal and cleaned text */
+.reveal{margin:12px 0 0;padding:14px 16px;font-family:var(--mono);font-size:13px;line-height:1.8;
+  white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;color:var(--ink);
+  background:var(--paper);border:1px solid var(--rule);border-radius:8px}
+.chip-hidden{display:inline-block;margin:0 1px;padding:0 4px;font-family:var(--body);font-size:10.5px;font-weight:700;
+  line-height:16px;vertical-align:1px;color:var(--sheet);background:var(--red);border-radius:4px}
+.copyrow{margin-top:12px}
+.copybtn.done{color:var(--blue-ink);border-color:var(--blue)}
+
+/* action bar */
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:16px 24px;
+  border-top:1px solid var(--rule);background:var(--paper)}
+.exportmsg{flex:1 1 220px;margin:0;font-size:13px;color:var(--graphite);text-align:right}
+.exportmsg:empty{display:none}
+
+/* batch list */
+.blist{list-style:none;margin:12px 0 0;padding:0}
+.brow{display:flex;align-items:center;gap:6px 16px;padding:11px 0;border-top:1px solid var(--rule)}
+.bcell{flex:0 0 140px;display:flex}
+.brow:first-child{border-top:0}
+.bname{flex:1 1 auto;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bstat{flex:0 1 auto;font-size:13.5px;color:var(--graphite);text-align:right}
+
+/* footer */
+.foot{max-width:1008px;margin:0 auto;padding:8px 24px 40px}
+.foot p{margin:0;max-width:80ch;font-size:13px;color:var(--graphite)}
+
+@media (max-width:720px){
+  .verdict{grid-template-columns:1fr}
+  .vmeta{padding:14px 0 0;border-left:0;border-top:1px solid var(--rule)}
 }
-@media (max-width:560px){.hero{flex-direction:column;text-align:center;align-items:center}.tag{margin-left:0}}
+@media (max-width:560px){
+  .bar{height:auto;min-height:56px;flex-wrap:wrap;gap:6px 12px;padding:10px 16px}
+  .area{display:none}
+  main{padding:28px 16px 16px}
+  h1{font-size:26px}
+  .lead{font-size:15px}
+  .inspect{padding:16px}
+  #drop{padding:20px 16px;gap:14px;align-items:flex-start}
+  .controls{gap:14px 20px}
+  #run{width:100%;margin-left:0}
+  .verdict,.part,.strip{padding-left:16px;padding-right:16px}
+  .sg-label{font-size:12px}
+  .sg.on .sg-label{font-size:12.5px}
+  .cta,details.tech{padding-left:16px;padding-right:16px}
+  .errmsg{margin-left:16px;margin-right:16px}
+  .actions{padding:14px 16px}
+  .actions .btn{flex:1 1 auto}
+  .exportmsg{text-align:left}
+  .frow{grid-template-columns:1fr}
+  .brow{flex-wrap:wrap}
+  .brow .bname{flex:1 1 60%}
+  .brow .bstat{flex:1 0 100%;text-align:left}
+  .foot{padding:8px 16px 32px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .sg.on .sg-bar{background:var(--c)}
+}
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"></div>
-<div class="wrap">
-  <header>
-    <span class="brand">lit<b>m</b>us</span>
-    <span class="ver">100% local &middot; private</span>
-  </header>
-  <p class="tagline"><b>See what's hiding in your files.</b> Drop one in &mdash; litmus reveals
-    invisible characters, hidden file info and content credentials, and can strip them out without
-    changing anything you can see. Nothing ever leaves your computer.</p>
+<header class="topbar">
+  <div class="bar">
+    <span class="brand"><svg class="mark" viewBox="0 0 16 28" aria-hidden="true"><rect class="m-paper" x="1" y="1" width="14" height="26" rx="3.5"/><path class="m-dev" d="M1.75 15h12.5v8.5a2.75 2.75 0 0 1-2.75 2.75h-7a2.75 2.75 0 0 1-2.75-2.75z"/></svg>litmus</span>
+    <span class="area">File inspection</span>
+    <span class="local"><i aria-hidden="true"></i>Runs on this computer</span>
+  </div>
+</header>
+<main>
+  <h1>Inspect files</h1>
+  <p class="lead">Find invisible characters, hidden file info and content credentials. litmus can remove
+    them and checks that nothing you can see has changed.</p>
 
-  <div class="scanner" id="scanner">
-    <div class="source" role="tablist">
+  <div class="sheet inspect scanner" id="scanner">
+    <div class="seg source" role="tablist" aria-label="Input">
       <button id="tab-file" role="tab" aria-selected="true">Files</button>
       <button id="tab-text" role="tab" aria-selected="false">Paste text</button>
     </div>
     <div id="drop" role="button" tabindex="0" aria-label="Choose or drop files to analyse">
-      <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
-        <path d="M1.5 12S5 5 12 5s10.5 7 10.5 7-3.5 7-10.5 7S1.5 12 1.5 12Z"/>
-        <circle cx="12" cy="12" r="3.2"/>
-      </svg>
-      <span class="big">Drop files or <u>browse</u></span>
-      <span class="hint">text &middot; code &middot; png &middot; jpeg &middot; svg &middot; pdf &middot; docx / xlsx / pptx &middot; select several at once</span>
+      <svg class="mark" viewBox="0 0 16 28" aria-hidden="true"><rect class="m-paper" x="1" y="1" width="14" height="26" rx="3.5"/><path class="m-dev" d="M1.75 15h12.5v8.5a2.75 2.75 0 0 1-2.75 2.75h-7a2.75 2.75 0 0 1-2.75-2.75z"/></svg>
+      <span>
+        <span class="dz-big">Drop files here or <u>choose files</u></span>
+        <span class="dz-hint">Text and code, png, jpeg, gif, webp, svg, bmp, ico, tiff, heic/avif, pdf, docx / xlsx / pptx (inspection; cleaning where supported). You can select several files at once.</span>
+      </span>
       <input id="file" type="file" multiple hidden>
     </div>
-    <textarea id="paste" class="hidden" placeholder="Paste text here — litmus will reveal and remove any hidden characters, without changing a single word you can see."></textarea>
+    <p id="chosen" aria-live="polite"></p>
+    <textarea id="paste" class="hidden" aria-label="Text to check" placeholder="Paste text here. litmus shows and removes hidden characters without changing any word you can see."></textarea>
     <div class="controls">
-      <span class="seg">
-        <label><input type="radio" name="mode" value="inspect" checked> Check</label>
-        <label><input type="radio" name="mode" value="clean"> Clean</label>
-      </span>
-      <label class="opt">Cleaning level
+      <div class="field">
+        <span id="mode-label">Action</span>
+        <span class="seg" role="radiogroup" aria-labelledby="mode-label">
+          <label><input type="radio" name="mode" value="inspect" checked>Check</label>
+          <label><input type="radio" name="mode" value="clean">Clean</label>
+        </span>
+      </div>
+      <label class="field">Cleaning level
         <select id="profile">__PROFILE_OPTIONS__</select>
       </label>
-      <label class="opt" title="For source code: apply the clean-up even when litmus cannot verify the program is unchanged. Unverified results are clearly marked.">
-        <input type="checkbox" id="force"> allow unverified <span style="color:var(--faint)">(code)</span>
+      <label class="check" title="For source code: apply the clean-up even when litmus cannot verify the program is unchanged. Unverified results are clearly marked.">
+        <input type="checkbox" id="force"> Allow unverified <small>(code only)</small>
       </label>
-      <button id="run" disabled>Check file</button>
+      <button id="run" class="btn primary" disabled>Check file</button>
     </div>
-    <div id="chosen"></div>
   </div>
 
-  <div id="out"></div>
-</div>
+  <div id="out" aria-live="polite"></div>
+</main>
+<footer class="foot">
+  <p>litmus only checks what it can verify on your computer. A result with no findings means nothing hidden was found. It is not proof that a file is safe, and it does not show who (or what) made it.</p>
+</footer>
 <script>
 const $=(s)=>document.querySelector(s);
 const drop=$("#drop"),fileInput=$("#file"),runBtn=$("#run"),out=$("#out"),scanner=$("#scanner");
@@ -391,14 +388,14 @@ function choose(files){
   const el=$("#chosen");
   if(!picked.length){
     el.textContent=(files&&files.length)
-      ? `> nothing to analyse (${files.length} item(s) selected; ${oversized} over ${fmtBytes(MAX_FILE)}, rest were system files)`
+      ? `Nothing to check. You selected ${files.length} item(s): ${oversized} over ${fmtBytes(MAX_FILE)}, the rest are system files.`
       : "";
   }else if(picked.length<=6){
-    el.textContent="> "+picked.map(f=>`${baseName(f)} (${fmtBytes(f.size)})`).join("  ·  ");
+    el.textContent="Selected: "+picked.map(f=>`${baseName(f)} (${fmtBytes(f.size)})`).join(", ");
   }else{
-    el.textContent=`> ${picked.length} files selected`
-      +(oversized?`  ·  ${oversized} skipped (over ${fmtBytes(MAX_FILE)})`:"")
-      +(capped?`  ·  ${capped} beyond the ${MAX_FILES}-file limit`:"");
+    el.textContent=`${picked.length} files selected.`
+      +(oversized?` ${oversized} skipped (over ${fmtBytes(MAX_FILE)}).`:"")
+      +(capped?` ${capped} beyond the ${MAX_FILES}-file limit.`:"");
   }
   refreshRun();
 }
@@ -417,34 +414,63 @@ fileInput.addEventListener("change",(e)=>choose(e.target.files));
 ["dragleave","drop"].forEach(ev=>scanner.addEventListener(ev,(e)=>{if(ev==="drop")e.preventDefault();scanner.classList.remove("over");}));
 scanner.addEventListener("drop",(e)=>{e.preventDefault();scanner.classList.remove("over");if(e.dataTransfer.files.length)choose(e.dataTransfer.files);});
 function toBase64(buf){const b=new Uint8Array(buf);let s="";const c=0x8000;for(let i=0;i<b.length;i+=c)s+=String.fromCharCode.apply(null,b.subarray(i,i+c));return btoa(s);}
-function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+// Escape for HTML text AND quoted attribute values. Every untrusted value
+// (file names, summaries, details, engine strings) goes through this.
+function esc(s){return String(s).replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));}
+// Own-property lookup, so a category named "constructor" never hits Object.prototype.
+function own(o,k){return Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;}
+// Cleaned-file downloads: kept out of the HTML and attached as DOM properties.
+let DLS=[];
+let REPORTS=[];   // reports on screen, for "Export report (PDF)"
+function dlLink(cls,b64,name,inner){DLS.push({b64:String(b64||""),name:String(name||"cleaned")});return `<a class="${esc(cls)}" data-dl="${esc(DLS.length-1)}">${inner}</a>`;}
+const REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* clear all input + result state without a browser refresh */
 function resetAll(){
-  picked=[];fileInput.value="";paste.value="";window.__cleaned=undefined;
+  picked=[];fileInput.value="";paste.value="";window.__cleaned=undefined;DLS=[];REPORTS=[];
   $("#chosen").textContent="";out.innerHTML="";refreshRun();
   (source==="text"?paste:drop).focus&&(source==="text"?paste.focus():drop.focus());
-  window.scrollTo({top:0,behavior:"smooth"});
+  window.scrollTo({top:0,behavior:REDUCED?"auto":"smooth"});
 }
-const RESET_ROW='<div class="resetrow"><button class="resetbtn" id="resetbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg> Start over &mdash; check another</button></div>';
-const REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-// reveal result panels as they scroll into view
-function revealPanels(){
-  const els=out.querySelectorAll(".panel:not(.seen),.footnote:not(.seen),.resetrow:not(.seen)");
-  if(REDUCED||!("IntersectionObserver" in window)){els.forEach(el=>el.classList.add("seen","in"));return;}
-  const io=new IntersectionObserver((ents,obs)=>{ents.forEach(en=>{
-    if(en.isIntersecting){en.target.classList.add("in");obs.unobserve(en.target);}});},{rootMargin:"0px 0px -6% 0px"});
-  els.forEach((el,i)=>{el.classList.add("seen");el.style.setProperty("--i",Math.min(i,6));io.observe(el);});
+const RESET_ROW='<div class="actions"><button class="btn" id="exportbtn" title="Opens the detailed security report and your browser&#39;s print dialog. Choose &quot;Save as PDF&quot; to keep it."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6"/><path d="m9 15 3 3 3-3"/></svg>Export report (PDF)</button><button class="btn quiet" id="resetbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Check another file</button><p class="exportmsg" id="exportmsg" role="status"></p></div>';
+// "Export report (PDF)": render the detailed report on the server, show it in a
+// new tab, and open the print dialog there ("Save as PDF"). The window is opened
+// first, inside the click, so pop-up blockers allow it. The report page carries
+// its own CSP that blocks all scripts.
+const EXPORT_BLOCKED="Your browser blocked the report window. Allow pop-ups for this page, then try again.";
+async function exportReport(){
+  const msg=$("#exportmsg");
+  if(!REPORTS.length)return;
+  const w=window.open("","_blank");
+  if(!w){if(msg)msg.textContent=EXPORT_BLOCKED;return;}
+  if(msg)msg.textContent="Preparing the report…";
+  w.document.write('<p style="font:16px sans-serif;margin:2rem">Preparing the security report…</p>');
+  try{
+    const res=await fetch("/api/security-report",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({reports:REPORTS})});
+    const data=await res.json();
+    if(!res.ok||typeof data.html!=="string")throw new Error(data.error||"no report");
+    w.document.open();w.document.write(data.html);w.document.close();
+    w.focus();setTimeout(()=>w.print(),300);
+    if(msg)msg.textContent='The report opened in a new tab. In the print dialog, choose "Save as PDF".';
+  }catch(e){
+    w.close();
+    if(msg)msg.textContent="The report could not be created: "+String(e&&e.message||e);
+  }
 }
 // wire buttons that live inside freshly-rendered results
 function wireResults(){
+  out.querySelectorAll("a[data-dl]").forEach(a=>{const d=DLS[Number(a.dataset.dl)];if(!d)return;
+    a.href="data:application/octet-stream;base64,"+d.b64;a.download=d.name;});
   const rb=$("#resetbtn");if(rb)rb.addEventListener("click",resetAll);
+  const xb=$("#exportbtn");if(xb)xb.addEventListener("click",exportReport);
   const cb=$("#copybtn");
   if(cb)cb.addEventListener("click",async()=>{
-    try{await navigator.clipboard.writeText(window.__cleaned||"");cb.classList.add("done");cb.textContent="Copied ✓";}
-    catch(e){cb.textContent="Copy failed — select the text above";}
+    try{await navigator.clipboard.writeText(window.__cleaned||"");cb.classList.add("done");cb.textContent="Copied";}
+    catch(e){cb.textContent="Copy failed. Select the text above.";}
   });
-  revealPanels();
+  const h=$("#verdict");if(h)h.focus({preventScroll:true});
+  out.scrollIntoView({behavior:REDUCED?"auto":"smooth",block:"start"});
 }
 
 /* reveal hidden characters in a string as labelled chips (before/after view) */
@@ -464,18 +490,12 @@ function hiddenLabel(cp){
 function revealHidden(text){
   let html="",count=0;
   for(const ch of text){const cp=ch.codePointAt(0),label=hiddenLabel(cp);
-    if(label){count++;html+=`<span class="chip-hidden" title="U+${cp.toString(16).toUpperCase().padStart(4,"0")}">${label}</span>`;}
+    if(label){count++;html+=`<span class="chip-hidden" title="U+${esc(cp.toString(16).toUpperCase().padStart(4,"0"))}">${label}</span>`;}
     else html+=esc(ch);}
   return {html,count};
 }
 
 /* ---- plain-language translations (raw ids stay visible in small print) ---- */
-const ICONS={
-  ghost:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c7 0 10.5 7 10.5 7a17 17 0 0 1-3 3.9M6.6 6.6A16.8 16.8 0 0 0 1.5 12S5 19 12 19a9.9 9.9 0 0 0 5.4-1.6"/></svg>',
-  text:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5h16v2M9 20h6M12 5v15"/></svg>',
-  tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>',
-  badge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="6"/><path d="m8.5 14.5-2 7 5.5-3 5.5 3-2-7"/></svg>'
-};
 const CATS={
   zero_width:{t:"Invisible characters",icon:"ghost",b:"Characters hidden between the letters that you can't see. They're sometimes used to secretly mark or track text."},
   unicode_tag_char:{t:"Hidden message characters",icon:"ghost",b:"Special invisible characters that can spell out a secret message inside ordinary-looking text."},
@@ -493,11 +513,32 @@ const CATS={
   png_metadata:{t:"Hidden image info",icon:"tag",b:"Extra information embedded in the image — software names, dates, descriptions — that isn't part of the picture itself."},
   jpeg_metadata:{t:"Hidden image info",icon:"tag",b:"Extra information embedded in the image — software names, dates, descriptions — that isn't part of the picture itself."},
   svg_metadata:{t:"Hidden image info",icon:"tag",b:"Extra information embedded in the graphic that isn't part of what it draws."},
+  webp_metadata:{t:"Hidden image info",icon:"tag",b:"Extra information embedded in the image — software names, dates, descriptions — that isn't part of the picture itself."},
+  gif_metadata:{t:"Hidden image info",icon:"tag",b:"Extra information embedded in the image — software names, comments, descriptions — that isn't part of the picture itself."},
+  tiff_metadata:{t:"Hidden image info",icon:"tag",b:"Extra information embedded in the image — software names, dates, descriptions — that isn't part of the picture itself."},
+  photo_location:{t:"Photo location (GPS)",icon:"tag",b:"GPS coordinates saved inside the photo. Anyone you share the file with can see where it was taken."},
+  photo_exif:{t:"Camera details",icon:"tag",b:"Details the camera or phone saved inside the photo, such as the device model and when it was taken."},
+  office_metadata:{t:"Hidden document info",icon:"tag",b:"Author name, company and other details saved inside the document. They travel with the file when you share it."},
   file_metadata:{t:"Hidden file info",icon:"tag",b:"Extra information embedded in the file that isn't part of its visible content."},
   pdf_info_dictionary:{t:"Hidden document info",icon:"tag",b:"Author, creation tool and dates embedded in the PDF — details that travel with the file when you share it."},
-  pdf_xmp_metadata:{t:"Hidden document info (XMP)",icon:"tag",b:"An embedded record of the software that made this PDF and when. It isn't part of what the pages show."}
+  pdf_xmp_metadata:{t:"Hidden document info (XMP)",icon:"tag",b:"An embedded record of the software that made this PDF and when. It isn't part of what the pages show."},
+  /* structural threat indicators: s:1 also shows the detector's own summary */
+  trailing_data:{t:"Extra data after the image",icon:"shield",s:1,b:"Bytes stored after the point where the image ends. Image viewers ignore them, so they can carry other content unseen."},
+  embedded_file_signature:{t:"Another file hidden inside",icon:"shield",s:1,b:"litmus found the start of another file or a script (for example a ZIP archive or web code) inside this image, where none belongs. This is a known way to hide a payload."},
+  type_mismatch:{t:"File type doesn't match its name",icon:"shield",s:1,b:"The file name says one type, but the content is a different type. Renaming a file can make other programs treat it the wrong way."},
+  decompression_bomb_risk:{t:"Extremely large image size",icon:"shield",s:1,b:"The image declares a size so large that opening it can freeze or crash some apps."},
+  malformed_container:{t:"Damaged or incomplete file",icon:"shield",s:1,b:"The file's structure is broken or cut short, so litmus could not check all of it."},
+  corrupt_chunk:{t:"Damaged image section",icon:"shield",s:1,b:"Part of the image fails its built-in integrity check. It may be damaged, or it was changed after it was made."},
+  scan_limited:{t:"Not fully checked",icon:"shield",s:1,b:"Part of this file was too large to check completely. litmus checked as much as its limits allow."},
+  svg_active_content:{t:"Code that runs when opened",icon:"shield",s:1,b:"This drawing contains scripts or links that a web browser can run when you open the file. Ordinary pictures do not need them."},
+  svg_foreign_object:{t:"Web content inside the drawing",icon:"shield",s:1,b:"The drawing embeds a block of web-page content. Diagram tools often use this for text labels."},
+  svg_external_reference:{t:"Links to outside content",icon:"shield",s:1,b:"The drawing loads content from the internet when it is opened, which can tell another site that you opened it."},
+  svg_xml_entities:{t:"XML entity declarations",icon:"shield",s:1,b:"The file defines XML entities. Old design tools use simple ones; complex ones can make XML readers load other files or use a lot of memory."},
+  signature_match:{t:"Matches a known threat signature",icon:"shield",s:1,b:"A signature scanner on this computer (YARA or ClamAV) matched a rule to this file. The rule name is shown below."}
 };
-const SEV={warning:"Worth removing",notice:"Unusual",info:"Good to know"};
+function catTitle(cat){const c=own(CATS,cat);return c?c.t:esc(String(cat).replace(/_/g," "));}
+const SEV={critical:"Critical",warning:"Warning",notice:"Notice",info:"Info"};
+const SEV_RANK={critical:0,warning:1,notice:2,info:3};
 const KINDS={text:"Text",source_code:"Code",binary:"Image / binary"};
 
 async function analyzeOne(name,b64,mode){
@@ -507,6 +548,7 @@ async function analyzeOne(name,b64,mode){
   if(!res.ok)throw new Error(data.error||"Unknown error.");
   return data;
 }
+function workingSheet(text){return `<section class="sheet report">${readingStrip("idle","in progress")}<p class="working" role="status">${text}</p></section>`;}
 runBtn.addEventListener("click",async()=>{
   const mode=document.querySelector('input[name=mode]:checked').value;
   runBtn.disabled=true;scanner.classList.add("busy");
@@ -514,13 +556,13 @@ runBtn.addEventListener("click",async()=>{
   try{
     if(source==="text"){
       const txt=paste.value;
-      out.innerHTML=`<div class="panel"><div class="working">${busyWord} your text</div></div>`;
+      out.innerHTML=workingSheet(`${busyWord} your text…`);
       const bytes=new TextEncoder().encode(txt);
       const data=await analyzeOne("pasted.txt",toBase64(bytes.buffer),mode);
       renderSingle(data,mode,{name:"pasted text",originalText:txt});
     }else{
       const items=picked.slice();
-      out.innerHTML=`<div class="panel"><div class="working">${busyWord} ${items.length>1?items.length+" files":"your file"}</div></div>`;
+      out.innerHTML=workingSheet(`${busyWord} ${items.length>1?items.length+" files":"your file"}…`);
       const results=[];
       for(const f of items){
         const label=f.webkitRelativePath||f.name;
@@ -533,23 +575,60 @@ runBtn.addEventListener("click",async()=>{
       if(results.length===1)renderSingle(results[0].data,mode,{name:results[0].name,originalText:results[0].originalText});
       else renderBatch(results,mode);
     }
-  }catch(err){out.innerHTML=heroCard("no","Something went wrong",esc(String(err&&err.message||err)),"");}
+  }catch(err){
+    out.innerHTML=`<section class="sheet report" aria-labelledby="verdict">`+heroCard("err","The check did not finish",
+      "litmus could not complete the check, and nothing was changed. Fix the problem below, then try again.",
+      `<p class="errmsg">${esc(String(err&&err.message||err))}</p>`)+
+      `<div class="actions"><button class="btn" id="resetbtn">Start over</button></div></section>`;
+    wireResults();
+  }
   finally{runBtn.disabled=false;scanner.classList.remove("busy");}
 });
 
-const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#07130d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="checkdraw" d="M20 6 9 17l-5-5"/></svg>';
-const SPARK='<svg viewBox="0 0 24 24" fill="none" stroke="#0a0c11" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>';
-const STOP='<svg viewBox="0 0 24 24" fill="none" stroke="#140808" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.2"/></svg>';
+const ICON_DOWNLOAD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
+const ICON_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+// The reading strip: three segments in fixed order. `kind` picks the active one
+// ("idle"/"err" = none); `label` replaces the active segment's text.
+const STRIP=[["ok","No issues found"],["warn","Warning"],["crit","Critical"]];
+function readingStrip(kind,label){
+  const on=STRIP.find(x=>x[0]===kind);
+  const name=label||(on?on[1]:"not available");
+  return `<div class="strip" role="img" aria-label="${esc("Reading: "+name)}">`+
+    STRIP.map(x=>`<div class="${esc("sg "+x[0]+(x===on?" on":""))}" aria-hidden="true"><span class="sg-bar"></span>`+
+      `<span class="sg-label">${esc(x===on?name:x[1])}</span></div>`).join("")+`</div>`;
+}
+// Reading of the file itself, from the threat verdict.
+function fileReading(lvl,count){
+  if(lvl==="high")return ["crit",""];
+  if(lvl==="suspicious")return ["warn",""];
+  return ["ok",count?"Hidden info only":""];
+}
 
-function heroCard(kind,title,body,extra,kicker){
-  const icon=kind==="ok"?CHECK:kind==="warn"?SPARK:STOP;
-  return `<div class="panel"><div class="hero ${kind}"><div class="orb">${icon}</div><div>`+
-    (kicker?`<span class="kicker">${kicker}</span>`:"")+
-    `<h1>${title}</h1><p>${body}</p></div></div>${extra||""}</div>`;
+// The verdict head of a result: the reading strip, title, lead and file details.
+function heroCard(kind,title,body,extra,meta,reading){
+  return readingStrip(kind,reading)+
+    `<div class="verdict"><div>`+
+    `<h2 id="verdict" tabindex="-1">${title}</h2><p class="vlead">${body}</p></div>${meta||""}</div>${extra||""}`;
 }
 
 function friendlyReason(raw){
   const s=String(raw||"");
+  if(s.includes("and neither does the cleaned version"))
+    return "Your original code already has a syntax error, so litmus can't check that the clean-up leaves it working. Nothing was changed. Fix the error first, then try again.";
+  if(s.includes("does not parse, so litmus cannot prove"))
+    return "Your original code has a syntax error, so litmus can't prove the cleaned version behaves the same — the clean-up may even have repaired it. Nothing was changed. Review it, then turn on \u201callow unverified\u201d to apply it anyway.";
+  if(s.includes("but a text check failed"))
+    return "litmus proved the program itself is unchanged, but a check on the text around it failed, so it kept your original. Turn on \u201callow unverified\u201d to apply the clean-up anyway.";
+  if(s.includes("EXIF orientation tag rotates or flips"))
+    return "This photo uses a hidden setting that turns or flips it on screen. Removing the photo's hidden info would remove that setting and change how it looks, so litmus left it unchanged.";
+  if(s.includes("stores additional images after its end marker"))
+    return "This photo carries extra images (for example an HDR or motion-photo layer). Removing them would change how some screens show it, so litmus left it unchanged.";
+  if(s.includes("SVG declares XML entities"))
+    return "This drawing uses XML entities, a feature that can make XML readers load other files or use a lot of memory. litmus does not open or rewrite such files, so it was not changed.";
+  if(s.includes("encrypted PDF"))
+    return "This PDF is encrypted, so litmus can't rewrite it. It was not changed.";
+  if(s.includes("unsupported binary type")||s.includes("not a supported image"))
+    return "litmus can't clean this type of file yet — it can only show what it found. Your original was not changed.";
   if(s.includes("could not be proven")||s.includes("No structural validator"))
     return "This code is written in a language litmus can't double-check yet — and it never saves a change it can't verify. Your original is untouched.";
   if(s.includes("provably changed"))
@@ -559,171 +638,225 @@ function friendlyReason(raw){
   return "The result couldn't be verified as safe, so litmus kept your original exactly as it was.";
 }
 
-function findingCard(x,i){
-  const c=CATS[x.category]||{t:esc(String(x.category).replace(/_/g," ")),icon:"tag",b:esc(x.summary)};
-  let html=`<div class="finding" style="animation-delay:${80+i*60}ms"><div class="top">`+
-    `<span class="fico">${ICONS[c.icon]}</span><span class="ftitle">${c.t}</span>`+
-    `<span class="tag ${esc(x.severity)}">${SEV[x.severity]||esc(x.severity)}</span></div>`+
-    `<p class="fbody">${c.b}</p>`;
+// Severity shown on a finding: a threat reason's level wins over the finding's own severity.
+function sevOf(x,sec){
+  const hit=sec&&(sec.reasons||[]).find(z=>z.category===x.category);
+  if(hit&&hit.level==="high")return "critical";
+  if(hit&&hit.level==="suspicious")return "warning";
+  return own(SEV,x.severity)?x.severity:"info";
+}
+// The hidden content itself, where the inspector recorded it (bounded, escaped).
+function hiddenContent(x){
+  const d=x.details||{};
+  if(x.category==="trailing_data"&&d.content_kind==="text"&&d.content)return {text:d.content,more:d.content_more};
+  if(x.category==="embedded_file_signature"&&Array.isArray(d.hits)){
+    const h=d.hits.find(z=>z&&z.excerpt);if(h)return {text:h.excerpt,more:h.excerpt_more};}
+  return null;
+}
+function findingRow(x,sec,shown,mode){
+  const c=own(CATS,x.category)||{t:catTitle(x.category),b:esc(x.summary)};
+  const s=sevOf(x,sec);
+  let html=`<li class="frow"><span class="chip ${esc(s)}">${SEV[s]}</span><div>`+
+    `<h4>${c.t}</h4><p class="fbody">${c.b}</p>`;
   if(x.locations&&x.locations[0]&&x.locations[0].line)
-    html+=`<div class="floc">first seen at line ${x.locations[0].line}${x.count>1?" &middot; "+x.count+" in total":""}</div>`;
+    html+=`<p class="fnote">First seen at line ${esc(x.locations[0].line)}${x.count>1?", "+esc(x.count)+" in total":""}</p>`;
+  const hc=hiddenContent(x);
+  if(hc&&!shown.has(hc.text)){
+    shown.add(hc.text);
+    html+=`<div class="evidence alert"><span>Hidden content litmus found</span><code>${esc(hc.text)}</code></div>`;
+    if(hc.more)html+=`<p class="fnote">${esc(hc.more)} more characters not shown</p>`;
+  }
   if(x.details&&x.details.decoded_ascii_payload)
-    html+=`<div class="payload"><span>hidden message we decoded</span>${esc(x.details.decoded_ascii_payload)}</div>`;
-  // C2PA / content-credential verification verdict (feature 3)
+    html+=`<div class="evidence alert"><span>Hidden message litmus decoded</span><code>${esc(x.details.decoded_ascii_payload)}</code></div>`;
+  // C2PA / content-credential verification verdict
   if(x.category==="c2pa_manifest"){
     const d=x.details||{},v=d.verification;
     if(v==="performed"&&d.validity==="valid")
-      html+=`<div class="verify genuine">&#10003; signature verified — genuine credential</div>`;
+      html+=`<span class="verify genuine">Signature verified: genuine credential</span>`;
     else if(v==="performed"&&d.validity==="invalid")
-      html+=`<div class="verify invalid">&#9888; signature invalid — this credential may be tampered</div>`;
+      html+=`<span class="verify invalid">Signature invalid: this credential may have been tampered with</span>`;
     else if(v==="performed")
-      html+=`<div class="verify genuine">&#10003; manifest read and verified</div>`;
+      html+=`<span class="verify genuine">Manifest read and verified</span>`;
     else if(v==="failed")
-      html+=`<div class="verify unver">present, but its signature could not be verified</div>`;
+      html+=`<span class="verify unver">Present, but its signature could not be verified</span>`;
     else
-      html+=`<div class="verify unver">present, signature not verified <span style="opacity:.7">(install the c2pa extra to verify)</span></div>`;
+      html+=`<span class="verify unver">Present, signature not verified <small>(install the c2pa extra to verify)</small></span>`;
   }
-  // GPS location call-out (feature 2)
+  // GPS location call-out
   if(x.category==="photo_location"&&x.details&&x.details.gps_latitude!=null)
-    html+=`<div class="payload"><span>location this photo reveals</span>${esc(x.details.gps_latitude)}, ${esc(x.details.gps_longitude)}</div>`;
+    html+=`<div class="evidence"><span>Location this photo reveals</span><code>${esc(x.details.gps_latitude)}, ${esc(x.details.gps_longitude)}</code></div>`;
   if(x.removable_by&&x.removable_by.length)
-    html+=`<div class="fix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg> litmus can remove this &mdash; use Clean</div>`;
-  html+=`<div class="floc rawid">${esc(x.category)} &middot; ${esc(String(x.evidence_class).replace(/_/g," "))}</div></div>`;
+    html+=`<p class="fix">${ICON_CHECK}${mode==="clean"?"litmus can remove this.":"litmus can remove this. Choose Clean to remove it."}</p>`;
+  // raw detector output stays available, collapsed
+  html+=`<details class="fdet"><summary>Technical details</summary>`+
+    (x.summary?`<p>${esc(x.summary)}</p>`:"")+
+    `<p>Reference <code>${esc(x.category)}</code>, ${esc(String(x.evidence_class).replace(/_/g," "))}</p></details></div></li>`;
   return html;
 }
+
+/* ---- threat verdict (from report.security; absent in old reports) ---- */
+const SCOPE_NOTE="litmus checks file structure for hidden content and threat indicators. It is not an antivirus and cannot catch every malicious file.";
+const THREAT={
+  high:{cls:"high",role:"alert",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><path d="M12 16.5v.5"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',title:"Possible threat found",lead:"This file has structural signs that are used to hide harmful content. Check where it came from before you open it in other apps."},
+  suspicious:{cls:"sus",role:"status",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v8"/><path d="M12 18v.5"/></svg>',title:"Something unusual found",lead:"This file has details that ordinary files rarely have. They are not proof of harm, but they are worth a look."},
+  none_found:{cls:"none",role:"status",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 12h10"/></svg>',title:"No threat indicators found",lead:""}
+};
+function engineList(engines){return (engines||[]).map(e=>e==="structural"?"structural checks":esc(e)).join(", ");}
+function threatBanner(sec){
+  const k=sec&&own(THREAT,sec.threat_level);
+  if(!k)return "";
+  let body;
+  if(sec.threat_level==="none_found")body=`<p class="tlead">${esc(sec.note||"")}</p>`;
+  else body=`<p class="tlead">${k.lead}</p><ul class="treasons">`+
+    (sec.reasons||[]).map(x=>`<li>${catTitle(x.category)}</li>`).join("")+`</ul>`;
+  return `<section class="part threat ${k.cls}" role="${k.role}"><div class="tbox"><span class="ticon" aria-hidden="true">${k.icon}</span><div class="tmain">`+
+    `<h3>${k.title}</h3>${body}`+
+    `<p class="tsmall">Checked by: ${engineList(sec.engines)}</p><p class="tsmall">${SCOPE_NOTE}</p></div></div></section>`;
+}
+function threatLevel(r){return r&&r.security?r.security.threat_level:null;}
 
 function renderSingle(data,mode,ctx){
   ctx=ctx||{};
   const r=data.report,a=r.artifact,f=r.inspection.findings||[];
-  const t=r.transformation;
+  const t=r.transformation;REPORTS=[r];
   const isText=a.kind==="text"||a.kind==="source_code";
-  let html="";
+  const lvl=threatLevel(r);
+  DLS=[];
 
-  /* 1 — verdict hero */
-  if(mode==="clean"&&t&&t.performed){
+  /* 1 — verdict: [strip kind, title, lead, extra, reading label]. The strip shows the
+     file's threat reading, except a cleaned copy, which reads as the clean result. */
+  const fr=fileReading(lvl,f.length);
+  let v;
+  if(mode==="clean"&&t&&(t.performed||t.rejected_reason)){
     if(t.accepted&&data.output_base64){
       const proven=r.validation&&r.validation.all_passed===true;
-      const cta=`<div class="heroCta"><a class="dl" href="data:application/octet-stream;base64,${data.output_base64}" download="${esc(data.output_name)}"><button>&#8595; Download your clean file</button></a><span class="ctaNote">Your original stays untouched on your computer.</span></div>`;
-      if(proven)
-        html+=heroCard("ok","Your file is clean","Litmus removed the hidden extras, then double-checked that everything you can see stayed exactly the same.",cta,"cleaned &amp; verified");
-      else
-        html+=heroCard("warn","Cleaned — please review","The clean-up was applied at your request, but litmus couldn't verify the result is unchanged. Give it a look before using it.",cta,"cleaned, not verified");
+      const cta=`<div class="cta">`+dlLink("btn primary",data.output_base64,data.output_name,ICON_DOWNLOAD+"Download clean file")+`<span class="ctanote">Your original stays unchanged on your computer.</span></div>`;
+      v=proven?["ok","Your file is clean","litmus removed the hidden extras, then checked that everything you can see stayed exactly the same.",cta,"Cleaned and verified"]
+        :["warn","Cleaned, please review","The clean-up was applied at your request, but litmus couldn't verify that the result is unchanged. Review it before you use it.",cta,"Cleaned, not verified"];
+    }else if(t.accepted&&f.length){
+      v=[fr[0],"Nothing litmus can remove","litmus found the items listed below, but it has no proven way to remove them from this file. Your original was not changed.","",fr[1]];
     }else if(t.accepted){
-      html+=heroCard("ok","Nothing to clean","This was already spotless — no hidden content to remove.","","all clear");
+      v=["ok","Nothing to clean","This file has no hidden content to remove.",""];
     }else{
-      const details=`<div class="notes"><details class="tech"><summary>technical details</summary><div>${esc(t.rejected_reason||"")}</div></details></div>`;
-      html+=heroCard("no","Your file wasn't changed",friendlyReason(t.rejected_reason),details,"stopped for safety");
+      const details=`<details class="tech"><summary>Technical details</summary><p>${esc(t.rejected_reason||"")}</p></details>`;
+      v=[fr[0],"Your file wasn't changed",friendlyReason(t.rejected_reason),details,fr[1]];
     }
+  }else if(f.length===0){
+    v=["ok","Nothing hidden here","litmus checked for invisible characters, hidden info and content credentials, and found none it can detect.",""];
   }else{
-    if(f.length===0)
-      html+=heroCard("ok","Nothing hidden here","Litmus checked for invisible characters, hidden info and content credentials, and found none it can detect.","","all clear");
-    else{
-      const worth=f.some(x=>x.severity==="warning");
-      html+=heroCard("warn",`Found <span class="num">${f.length}</span> hidden ${f.length===1?"thing":"things"}`,
-        (worth?"Some of it is worth removing. ":"Nothing alarming — just things you can't see. ")+
-        "Switch to <b>Clean</b> and litmus will strip out what it can without touching anything visible.","","check complete");
-    }
+    const threat=lvl==="high"||lvl==="suspicious";
+    const worth=threat||f.some(x=>x.severity==="warning");
+    v=[fr[0],`Found ${f.length} hidden ${f.length===1?"thing":"things"}`,
+      (threat?"Some of it is a sign of a possible threat. ":worth?"None of it is a threat sign, but some of it is worth removing. ":"None of it is a threat sign. ")+
+      "Switch to <b>Clean</b> and litmus will strip out what it can without touching anything visible.","",fr[1]];
   }
+  const meta=`<dl class="vmeta">`+
+    `<div><dt>File</dt><dd class="fname">${esc(ctx.name||"file")}</dd></div>`+
+    `<div><dt>Type</dt><dd>${own(KINDS,a.kind)||esc(a.kind)}${a.language?", "+esc(a.language):""}</dd></div>`+
+    `<div><dt>Size</dt><dd>${fmtBytes(a.size_bytes)}</dd></div>`+
+    `<div><dt>Fingerprint</dt><dd class="mono" title="SHA-256 of this exact input">${esc(a.sha256.slice(0,12))}&hellip;</dd></div></dl>`;
+  let html=`<section class="sheet report" aria-labelledby="verdict">`+heroCard(v[0],v[1],v[2],v[3],meta,v[4]);
 
-  /* 2 — reveal / before-after (feature 5): show WHERE the hidden characters are */
+  /* 2 — threat verdict, above the findings */
+  html+=threatBanner(r.security);
+
+  /* 3 — reveal: show WHERE the hidden characters are */
   if(ctx.originalText){
     const rev=revealHidden(ctx.originalText);
     if(rev.count>0)
-      html+=`<div class="panel"><h2>Where the hidden characters are <span class="count">${rev.count}</span></h2>`+
-        `<div class="reveal"><p class="lead">Your text with every invisible character revealed as a red chip. The visible words are exactly as you'll keep them.</p>`+
-        `<pre>${rev.html}</pre></div></div>`;
+      html+=`<section class="part"><h3>Where the hidden characters are <span class="count">${rev.count}</span></h3>`+
+        `<p class="sub">Your text with every invisible character shown as a red marker. The visible words stay exactly as they are.</p>`+
+        `<pre class="reveal">${rev.html}</pre></section>`;
   }
 
-  /* 3 — findings */
+  /* 4 — findings, most serious first */
   if(f.length){
-    html+=`<div class="panel"><h2>What's hiding in there <span class="count">${f.length}</span></h2><div class="cards">`+
-      f.map(findingCard).join("")+`</div></div>`;
-  }else if(mode!=="clean"){
-    html+=`<div class="panel"><h2>What's hiding in there <span class="count">0</span></h2>`+
-      `<div class="allclear"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>`+
-      `Nothing detectable — no invisible characters, no embedded info, no content credentials.</div></div>`;
+    const shown=new Set();
+    const rows=f.slice().sort((p,q)=>SEV_RANK[sevOf(p,r.security)]-SEV_RANK[sevOf(q,r.security)]);
+    html+=`<section class="part"><h3>What's hiding in there <span class="count">${f.length}</span></h3><ul class="flist">`+
+      rows.map(x=>findingRow(x,r.security,shown,mode)).join("")+`</ul></section>`;
   }
 
-  /* 4 — cleaned text output with copy button (feature 6, paste mode) */
+  /* 5 — cleaned text output with copy button (paste mode) */
   if(mode==="clean"&&isText&&t&&t.accepted&&data.output_base64){
     const cleaned=new TextDecoder().decode(Uint8Array.from(atob(data.output_base64),c=>c.charCodeAt(0)));
     window.__cleaned=cleaned;
-    html+=`<div class="panel"><h2>Your clean text</h2><div class="reveal"><pre id="cleanout">${esc(cleaned)}</pre></div>`+
-      `<div class="copywrap"><button class="copybtn" id="copybtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg> Copy clean text</button></div></div>`;
+    html+=`<section class="part"><h3>Your clean text</h3><pre class="reveal" id="cleanout">${esc(cleaned)}</pre>`+
+      `<div class="copyrow"><button class="btn copybtn" id="copybtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy clean text</button></div></section>`;
   }
 
-  /* 5 — at a glance */
-  html+=`<div class="panel" style="animation-delay:.12s"><div class="meta">`+
-    `<span><b>${esc(ctx.name||"file")}</b></span>`+
-    `<span>${KINDS[a.kind]||esc(a.kind)}${a.language?" &middot; "+esc(a.language):""}</span>`+
-    `<span>${fmtBytes(a.size_bytes)}</span>`+
-    `<span class="fp" title="A unique fingerprint of this exact input's contents">fingerprint ${esc(a.sha256.slice(0,12))}&hellip;</span>`+
-    `</div></div>`;
-
-  /* 6 — fine print */
-  const p=r.inspection.provenance;
-  if(p&&p.notes&&p.notes.length)
-    html+=`<p class="footnote">litmus only checks what it can verify on your machine. A clean result means nothing hidden was found — not that a file is safe or that it proves who (or what) made it.</p>`;
-
-  html+=RESET_ROW;
+  html+=RESET_ROW+`</section>`;
   out.innerHTML=html;
   wireResults();
 }
 
-/* multi-file batch view (feature 4) */
+/* multi-file batch view */
 function renderBatch(results,mode){
-  let withFindings=0,cleaned=0;
-  const rows=results.map((it,i)=>{
+  let cleaned=0,kept=0,high=0,sus=0,hiddenOnly=0,assessed=0;DLS=[];
+  REPORTS=results.map(it=>it.data.report);
+  const rows=results.map((it)=>{
     const r=it.data.report,f=r.inspection.findings||[],t=r.transformation;
-    let dot="ok",stat="clean";
-    if(mode==="clean"&&t&&t.performed){
-      if(t.accepted&&it.data.output_base64){dot="ok";stat="cleaned";cleaned++;}
-      else if(t.accepted){dot="ok";stat="already clean";}
-      else{dot="no";stat="kept unchanged";}
-    }else{
-      if(f.length){dot=f.some(x=>x.severity==="warning")?"warn":"warn";stat=`${f.length} hidden`;withFindings++;}
-      else{dot="ok";stat="nothing hidden";}
-    }
-    if(f.length&&mode!=="clean")withFindings=withFindings; // counted above
+    const lvl=threatLevel(r);
+    if(lvl!==null)assessed++;
+    let dot="ok",label="Clear",stat="Nothing hidden";
+    if(mode==="clean"&&t&&(t.performed||t.rejected_reason)){
+      if(t.accepted&&it.data.output_base64){label="Cleaned";stat="Clean copy ready";cleaned++;}
+      else if(t.accepted){stat="Already clean";}
+      else{dot="info";label="Not changed";stat="Kept unchanged";kept++;}
+    }else if(f.length){dot="info";label="Hidden info";stat=`${f.length} hidden ${f.length===1?"item":"items"}`;}
+    if(lvl==="high"){high++;dot="critical";label="Critical";stat="Possible threat, "+stat.toLowerCase();}
+    else if(lvl==="suspicious"){sus++;dot="warning";label="Warning";stat="Something unusual, "+stat.toLowerCase();}
+    else if(f.length)hiddenOnly++;
     const dl=(mode==="clean"&&it.data.output_base64)
-      ? `<a class="mini" href="data:application/octet-stream;base64,${it.data.output_base64}" download="${esc(it.data.output_name||it.name)}"><button>&#8595; Download</button></a>`:"";
-    return `<div class="brow" style="animation-delay:${i*40}ms"><span class="dot ${dot}"></span>`+
-      `<span class="bname">${esc(it.name)}</span><span class="bstat">${esc(stat)}</span>${dl}</div>`;
+      ? dlLink("btn small",it.data.output_base64,it.data.output_name||it.name,ICON_DOWNLOAD+"Download"):"";
+    return `<li class="brow"><span class="bcell"><span class="chip ${dot}">${label}</span></span>`+
+      `<span class="bname" title="${esc(it.name)}">${esc(it.name)}</span><span class="bstat">${esc(stat)}</span>${dl}</li>`;
   }).join("");
 
-  const total=results.length;
-  const anyFindings=results.reduce((n,it)=>n+((it.data.report.inspection.findings||[]).length),0);
-  let html;
-  if(mode==="clean")
-    html=heroCard(cleaned?"ok":"ok",`Cleaned <span class="num">${cleaned}</span> of ${total} files`,
-      cleaned?"Download each cleaned file below. Every original stays untouched on your computer.":"None of these needed changes — they were already clean.","","batch complete");
-  else
-    html=heroCard(anyFindings?"warn":"ok",
-      anyFindings?`Found hidden content in <span class="num">${withFindings}</span> of ${total} files`:`All <span class="num">${total}</span> files look clean`,
-      anyFindings?"Here's the per-file breakdown. Switch to Clean to strip what litmus can.":"No invisible characters, embedded info or content credentials detected in any of them.","","batch complete");
-  html+=`<div class="panel"><h2>Per-file results <span class="count">${total}</span></h2><div class="batch">${rows}</div></div>`;
-  html+=RESET_ROW;
+  const total=results.length,attention=high+sus;
+  const plural=(n,one,many)=>n===1?one:many;
+  const hiddenNote=hiddenOnly?` ${hiddenOnly} ${attention?"more ":""}${plural(hiddenOnly,"file has","files have")} hidden information that is not a threat.`:"";
+  const keptNote=kept?` ${kept} ${plural(kept,"was","were")} kept unchanged because litmus could not clean ${plural(kept,"it","them")} safely (see the rows marked below).`:"";
+  let title,lead,reading="";
+  if(mode==="clean"){
+    title=`Cleaned ${cleaned} of ${total} files`;
+    lead=cleaned?"Download each cleaned file below. Every original stays unchanged on your computer."+keptNote
+      :kept?"No files were changed."+keptNote:"None of these needed changes. They were already clean.";
+    if(!attention&&cleaned)reading="Cleaned";
+  }else if(attention){
+    title=`${attention} of ${total} files need attention`;
+    lead="The marked rows below show which ones."+hiddenNote+" Switch to Clean to strip what litmus can.";
+  }else if(hiddenOnly){
+    title=`${hiddenOnly} of ${total} files have hidden information`;
+    lead="None of it is a threat sign. Switch to Clean to strip what litmus can.";
+    reading="Hidden info only";
+  }else{
+    title=`All ${total} files look clean`;
+    lead="No invisible characters, embedded info or content credentials detected in any of them.";
+  }
+  const kind=high?"crit":sus?"warn":"ok";
+  const meta=`<dl class="vmeta"><div><dt>Files</dt><dd>${total}</dd></div>`+
+    `<div><dt>Critical</dt><dd>${high}</dd></div><div><dt>Warning</dt><dd>${sus}</dd></div>`+
+    `<div><dt>Hidden info</dt><dd>${hiddenOnly}</dd></div></dl>`;
+  let html=`<section class="sheet report" aria-labelledby="verdict">`+heroCard(kind,title,lead,"",meta,reading);
+  if(attention){
+    const k=high?THREAT.high:THREAT.suspicious;
+    html+=`<section class="part threat ${k.cls}" role="${k.role}"><div class="tbox"><span class="ticon" aria-hidden="true">${k.icon}</span><div class="tmain">`+
+      `<h3>${attention} of ${total} files look suspicious</h3>`+
+      `<p class="tlead">${[high?high+" critical":"",sus?sus+" warning":""].filter(Boolean).join(", ")}. Check each of those files on its own to see why.</p>`+
+      `<p class="tsmall">${SCOPE_NOTE}</p></div></div></section>`;
+  }else if(assessed){
+    html+=`<section class="part threat none" role="status"><div class="tbox"><span class="ticon" aria-hidden="true">${THREAT.none_found.icon}</span><div class="tmain">`+
+      `<h3>No threat indicators found in these files</h3><p class="tlead">That is not proof that they are safe.</p>`+
+      `<p class="tsmall">${SCOPE_NOTE}</p></div></div></section>`;
+  }
+  html+=`<section class="part"><h3>Results for each file <span class="count">${total}</span></h3><ul class="blist">${rows}</ul></section>`;
+  html+=RESET_ROW+`</section>`;
   out.innerHTML=html;
   wireResults();
 }
 
 setSource("file");
-
-/* ambient depth: pointer-follow glow + subtle 3D tilt on the scanner card */
-if(!REDUCED){
-  let raf=0,mx=innerWidth/2,my=-40;
-  addEventListener("pointermove",(e)=>{mx=e.clientX;my=e.clientY;
-    if(!raf)raf=requestAnimationFrame(()=>{raf=0;
-      document.body.style.setProperty("--mx",mx+"px");document.body.style.setProperty("--my",my+"px");});
-  },{passive:true});
-  const TILT=6;
-  scanner.addEventListener("pointermove",(e)=>{
-    const r=scanner.getBoundingClientRect();
-    const px=(e.clientX-r.left)/r.width-.5, py=(e.clientY-r.top)/r.height-.5;
-    scanner.style.transform=`perspective(1100px) rotateX(${(-py*TILT).toFixed(2)}deg) rotateY(${(px*TILT).toFixed(2)}deg)`;
-  });
-  scanner.addEventListener("pointerleave",()=>{scanner.style.transform="";});
-}
 </script>
 </body>
 </html>

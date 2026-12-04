@@ -21,3 +21,15 @@ venv/
 
 # Artifacts a run may leave behind
 *.bak
+
+# Local-only working files (never committed)
+FEATURES.md
+CLAUDE.md
+RULES.md
+.claude/
+.githooks/
+
+# Local secrets
+.env
+.env.*
+!.env.example

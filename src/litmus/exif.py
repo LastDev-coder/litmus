@@ -114,7 +114,15 @@ def parse_exif_from_app1(payload: bytes) -> dict[str, object]:
     """
     if not payload.startswith(EXIF_PREFIX):
         return {}
-    tiff = payload[len(EXIF_PREFIX) :]
+    return parse_exif_from_tiff(payload[len(EXIF_PREFIX) :])
+
+
+def parse_exif_from_tiff(tiff: bytes) -> dict[str, object]:
+    """The same fields from a bare TIFF stream.
+
+    That is a PNG ``eXIf`` chunk, a WebP ``EXIF`` chunk, or a whole TIFF file.
+    Never raises.
+    """
     header = _read_header(tiff)
     if header is None:
         return {}
@@ -156,3 +164,30 @@ def parse_exif_from_app1(payload: bytes) -> dict[str, object]:
             result["gps_latitude"] = round(lat, 6)
             result["gps_longitude"] = round(lon, 6)
     return result
+
+
+_TAG_ORIENTATION = 0x0112
+
+
+def orientation_from_tiff(tiff: bytes) -> int | None:
+    """The Orientation tag (0x0112) of the primary IFD in a bare TIFF stream.
+
+    A PNG ``eXIf`` chunk holds such a stream directly. Returns None when the
+    tag is absent or the stream cannot be read.
+    """
+    header = _read_header(tiff)
+    if header is None:
+        return None
+    endian, first = header
+    for tag, ftype, count, raw in _entries(tiff, endian, first):
+        if tag == _TAG_ORIENTATION and ftype == 3 and count >= 1:
+            (value,) = struct.unpack(endian + "H", raw[:2])
+            return int(value)
+    return None
+
+
+def orientation_from_app1(payload: bytes) -> int | None:
+    """The Orientation tag of a JPEG APP1 Exif payload, or None."""
+    if not payload.startswith(EXIF_PREFIX):
+        return None
+    return orientation_from_tiff(payload[len(EXIF_PREFIX) :])

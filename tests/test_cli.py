@@ -74,7 +74,8 @@ def test_transform_of_source_code_is_refused(tmp_path: Path) -> None:
     result = runner.invoke(app, ["transform", str(path), "--in-place"])
     assert result.exit_code == EXIT_FINDINGS
     assert path.read_bytes() == "x = 1\u200b\n".encode()
-    assert "Refusing to write transformed source code" in result.stdout
+    # The zero-width char makes the original unparseable; the refusal says so.
+    assert "original source code does not parse" in result.stdout
 
 
 def test_transform_of_source_code_with_force(tmp_path: Path) -> None:

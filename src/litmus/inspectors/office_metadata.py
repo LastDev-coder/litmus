@@ -14,7 +14,9 @@ from ..office import is_ooxml, ooxml_kind, read_properties
 from .base import InspectorOutcome
 
 # Fields whose presence is a privacy concern rather than mere housekeeping.
-_PERSONAL = {"author", "last modified by", "company", "manager"}
+# These are the raw XML tag names that ``read_properties`` uses as keys
+# (core.xml ``dc:creator`` / ``cp:lastModifiedBy``; app.xml ``Company`` etc.).
+_PERSONAL = {"creator", "lastModifiedBy", "LastModifiedBy", "Company", "Manager"}
 
 
 class OfficeMetadataInspector:

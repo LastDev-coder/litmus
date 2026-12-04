@@ -15,8 +15,10 @@ your original untouched.
 - **Trust** — nothing is saved unless the result is verified safe
 - **Private** — 100% offline; your files never leave your machine
 
-Works with text, source code, PNG, JPEG, SVG, PDF and Office files
-(docx / xlsx / pptx).
+Works with text, source code, PNG, JPEG, GIF, WebP, SVG, BMP, ICO, TIFF,
+HEIC / AVIF, PDF and Office files (docx / xlsx / pptx). Cleaning is available
+for text, code, PNG, JPEG, GIF, WebP, SVG, PDF and Office files; the other image
+types are checked but not changed.
 
 ## Install
 
@@ -85,6 +87,34 @@ litmus --help                    # everything else
 For source-code files, litmus is deliberately strict: it saves a cleaned code
 file only when it can verify the program still behaves the same. If it can't
 verify, it refuses and tells you why.
+
+## Image security checks
+
+litmus also looks for structural signs that an image hides something harmful,
+and gives each file a verdict: **high**, **suspicious** or **none found**.
+
+- Data hidden after the end of the image (for example a PHP web shell
+  appended to a JPEG), and file or script signatures inside the image
+- Files whose content does not match their extension (a ".jpg" that is a ZIP)
+- SVG files with scripts, event handlers, `javascript:` links or risky XML
+  entities — the SVG clean removes scripts and handlers, behind a proof that
+  the drawing is unchanged
+- Images that declare huge dimensions (decompression bombs) and damaged files
+- Optional: known-signature scanning with YARA (bundled rules for image
+  exploits) or your own local ClamAV
+
+```bash
+litmus inspect uploads/ --fail-on-threat suspicious   # CI / batch gate
+litmus guard avatar.jpg                               # one JSON verdict; exit 1 = blocked
+litmus watch uploads/ --quarantine quarantine/        # scan new files, move high-threat ones
+litmus inspect uploads/ --security-report report.html # plain-language report: what, why, what to do
+pip install "litmus-cli[yara]"                        # then: --signatures yara
+```
+
+From Python, `litmus.scan_upload(data, filename)` returns a verdict before you
+save an upload. In the web app, **Export report (PDF)** opens the detailed report
+and your browser's print dialog — choose "Save as PDF". **litmus is not an antivirus.** "None found" means none of its
+checks matched — it is not proof that a file is safe.
 
 ## What litmus won't claim
 

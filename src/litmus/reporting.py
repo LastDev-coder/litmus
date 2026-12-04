@@ -6,8 +6,9 @@ output and terminal output are identical and diffable.
 
 from __future__ import annotations
 
-from .model import BatchReport, Report, Severity
+from .model import BatchReport, Report, SecuritySummary, Severity, ThreatLevel
 from .providers import Capability
+from .security import NOT_PROOF_OF_SAFETY
 
 _SEVERITY_MARK = {Severity.INFO: "  ", Severity.NOTICE: " *", Severity.WARNING: " !"}
 
@@ -48,6 +49,10 @@ def render_report(report: Report, *, verbose: bool = False, include_disclaimer: 
                 lines.append(f"      removable by: {', '.join(f.removable_by)}")
     else:
         lines.append("findings   none")
+
+    if report.security is not None:
+        lines.append("")
+        lines.extend(_security_lines(report.security))
 
     if verbose:
         skipped = [i for i in report.inspection.inspectors if not i.ran]
@@ -95,6 +100,17 @@ def render_report(report: Report, *, verbose: bool = False, include_disclaimer: 
     return "\n".join(lines)
 
 
+def _security_lines(sec: SecuritySummary) -> list[str]:
+    lines = [f"security   threat_level={sec.threat_level.value}"]
+    for reason in sec.reasons:
+        lines.append(
+            f"   [{reason.level.value}] {reason.detector}:{reason.category}: {reason.summary}"
+        )
+    lines.append(f"   engines: {', '.join(sec.engines) or 'none'}")
+    lines.append(f"   note: {sec.note or NOT_PROOF_OF_SAFETY}")
+    return lines
+
+
 def render_batch(batch: BatchReport, *, verbose: bool = False) -> str:
     """Render a batch.
 
@@ -120,11 +136,23 @@ def render_batch(batch: BatchReport, *, verbose: bool = False) -> str:
         f"summary    {len(batch.reports)} artifact(s), {with_findings} with findings, "
         f"{len(batch.errors)} error(s)"
     ]
+    assessed = [r.security for r in batch.reports if r.security is not None]
+    if assessed:
+        counts = {level: 0 for level in ThreatLevel}
+        for sec in assessed:
+            counts[sec.threat_level] += 1
+        summary.append(
+            f"threats    high={counts[ThreatLevel.HIGH]} "
+            f"suspicious={counts[ThreatLevel.SUSPICIOUS]} "
+            f"none_found={counts[ThreatLevel.NONE_FOUND]}"
+        )
     if hidden:
         summary.append(f"           {hidden} clean artifact(s) not shown; use --verbose")
     if not single:
         summary.append("")
         summary.append(DISCLAIMER)
+        if assessed:
+            summary.append(NOT_PROOF_OF_SAFETY)
     blocks.append("\n".join(summary))
     return "\n\n".join(blocks)
 

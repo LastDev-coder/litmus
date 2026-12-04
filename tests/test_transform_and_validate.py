@@ -109,7 +109,10 @@ def test_unparseable_source_needs_force_and_stays_unproven() -> None:
     assert report.transformation.accepted is False  # type: ignore[union-attr]
     report2, data2 = _run("x = 1\u200b\n", name="a.py", force_code=True)
     assert report2.transformation.accepted is True  # type: ignore[union-attr]
-    assert report2.validation.all_passed is None  # type: ignore[union-attr]
+    # Not proven: the original itself fails to parse, which the report records.
+    assert report2.validation.all_passed is not True  # type: ignore[union-attr]
+    checks = {c.name: c.passed for c in report2.validation.checks}  # type: ignore[union-attr]
+    assert checks["code_parses_before"] is False
 
 
 def test_png_metadata_stripped_with_pixel_identity_proof() -> None:

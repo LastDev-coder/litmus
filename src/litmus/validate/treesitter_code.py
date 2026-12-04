@@ -28,6 +28,7 @@ _LANG_MAP = {
     "python": "python",
     "javascript": "javascript",
     "typescript": "typescript",
+    "tsx": "tsx",
     "java": "java",
     "kotlin": "kotlin",
     "swift": "swift",
@@ -86,12 +87,19 @@ def validate_code_treesitter(
 
     checks = [
         Check(
+            name="code_parses_before",
+            passed=before_ok,
+            detail="Original parses cleanly (no tree-sitter ERROR nodes)."
+            if before_ok
+            else "The original contains parse errors.",
+        ),
+        Check(
             name="code_parses_after",
             passed=after_ok,
             detail="Output parses cleanly (no tree-sitter ERROR nodes)."
             if after_ok
             else "Output contains parse errors; the transform broke the syntax.",
-        )
+        ),
     ]
 
     preserved: bool | None

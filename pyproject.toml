@@ -1,6 +1,6 @@
 [project]
 name = "litmus-cli"
-version = "0.4.0"
+version = "0.5.0"
 description = "AI provenance inspector and quality-preserving transformation system"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -26,12 +26,16 @@ c2pa = ["c2pa-python>=0.5"]
 # Multi-language structural code validation (JS/TS/Java/Kotlin/Swift). Python
 # is validated with the stdlib and needs nothing here.
 code = ["tree-sitter>=0.23", "tree-sitter-language-pack>=0.9"]
+# Opt-in YARA signature scanning (bundled rules plus your own). ClamAV needs no
+# Python package: litmus calls your locally installed clamscan.
+yara = ["yara-python>=4.3"]
 dev = [
     "pytest>=8.0",
     "mypy>=1.10",
     "ruff>=0.5",
     "tree-sitter>=0.23",
     "tree-sitter-language-pack>=0.9",
+    "yara-python>=4.3",
 ]
 
 [project.urls]
@@ -68,7 +72,7 @@ packages = ["litmus"]
 [[tool.mypy.overrides]]
 # Optional dependencies with no type stubs. Listed here so the type check is
 # clean whether or not the extra happens to be installed.
-module = ["tree_sitter_language_pack.*", "tree_sitter.*", "c2pa.*"]
+module = ["tree_sitter_language_pack.*", "tree_sitter.*", "c2pa.*", "yara"]
 ignore_missing_imports = true
 
 [tool.ruff]
